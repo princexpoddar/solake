@@ -39,6 +39,7 @@ class DeviceCamera(private val context: Context, private val owner: LifecycleOwn
     private var bound = emptyArray<UseCase>()
     private var combined = false
     private var fps: Int? = null
+    private var boundFps: Int? = null
     private var stabilisation = false
     private var boundStabilisation = false
     private var closed = false
@@ -104,6 +105,7 @@ class DeviceCamera(private val context: Context, private val owner: LifecycleOwn
     private fun bind(photoOnly: Boolean = false, videoOnly: Boolean = false) {
         check(!closed && recording == null)
         val start = android.os.SystemClock.elapsedRealtime()
+        android.util.Log.i("SolakeMetrics", "camera_bind fps=$fps stabilisation=$stabilisation photo=$photoOnly retries=$streamRetries")
         val activeSelector = if (photoOnly && photoMode != CaptureMode.NONE)
             requireNotNull(extensions).getExtensionEnabledCameraSelector(selector, extensionIds.getValue(photoMode))
             else selector
@@ -135,6 +137,7 @@ class DeviceCamera(private val context: Context, private val owner: LifecycleOwn
             setVideoStabilizationEnabled(stabilisation)
         }.build()
         boundStabilisation = stabilisation
+        boundFps = fps
         val groups = when {
             photoOnly -> listOf(arrayOf<UseCase>(preview, still))
             videoOnly -> listOf(arrayOf<UseCase>(preview, video), arrayOf<UseCase>(video))
@@ -225,10 +228,9 @@ class DeviceCamera(private val context: Context, private val owner: LifecycleOwn
             is CameraCommand.SetFps -> {
                 if (fps == command.fps) return@withContext
                 check(recording == null) { "Frame rate changes apply before recording" }
+                // Like stabilisation, this applies when recording starts. Rebinding now would black out the preview.
                 require(camera.cameraInfo.supportedFrameRateRanges.any { it.contains(command.fps) }) { "Frame rate unavailable" }
-                val previous = fps
                 fps = command.fps
-                try { bind() } catch (e: Exception) { fps = previous; bind(); throw e }
             }
             is CameraCommand.SetMode -> {
                 if (command.mode == CaptureMode.NONE) { photoMode = CaptureMode.NONE; return@withContext }
@@ -282,9 +284,10 @@ class DeviceCamera(private val context: Context, private val owner: LifecycleOwn
 
     fun start(limitSeconds: Int? = null, onStarted: () -> Unit, onProgress: (Long,Long,Double?) -> Unit, onFinish: (Uri?, String?) -> Unit) {
         check(recording == null)
-        if (boundStabilisation != stabilisation) {
+        if (boundStabilisation != stabilisation || boundFps != fps) {
             try { bind() } catch (e: IllegalArgumentException) {
                 stabilisation = false
+                fps = null
                 bind()
             }
         }

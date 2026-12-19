@@ -16,24 +16,27 @@ class HandSignsTest {
     @Test fun raisedSignsAreReadFromAcrossTheRoom() {
         var time = 0L
         try {
-            for ((emoji, wanted) in listOf("\uD83D\uDC4D\uD83C\uDFFD" to Gesture.THUMB_UP, "\uD83D\uDC4D\uD83C\uDFFF" to Gesture.THUMB_UP,
-                "\u270B\uD83C\uDFFD" to Gesture.OPEN_PALM, "\uD83D\uDD90\uD83C\uDFFB" to Gesture.OPEN_PALM))
+            for ((name, wanted) in listOf("thumb-medium" to Gesture.THUMB_UP, "thumb-dark" to Gesture.THUMB_UP,
+                "palm-medium" to Gesture.OPEN_PALM, "palm-light" to Gesture.OPEN_PALM))
                 for (size in listOf(80f, 60f, 45f, 35f, 25f)) {
-                    val frame = scene(emoji, size)
+                    val frame = scene(name, size)
                     val hands = signs.read(frame, time, pose(size), wanted)
                     time += 1000
                     val hand = hands.firstOrNull { it.gesture == wanted && it.gestureScore >= .5f }
-                    assertNotNull("$wanted at $size px, saw ${hands.map { it.gesture to it.gestureScore }}", hand)
+                    assertNotNull("$name at $size px, saw ${hands.map { it.gesture to it.gestureScore }}", hand)
                     assertEquals("Position maps back to the whole frame", 110f / 360, hand!!.landmarks[9].x, size * .5f / 360)
                     assertEquals(250f / 640, hand.landmarks[9].y, size * .5f / 640)
                 }
         } finally { signs.close() }
     }
 
-    private fun scene(emoji: String, size: Float) = Bitmap.createBitmap(360, 640, Bitmap.Config.ARGB_8888).also {
+    private fun scene(name: String, size: Float) = Bitmap.createBitmap(360, 640, Bitmap.Config.ARGB_8888).also {
         Canvas(it).run {
             drawColor(Color.rgb(150, 150, 145))
-            drawText(emoji, 110f, 250f + size * .35f, Paint(3).apply { textSize = size; textAlign = Paint.Align.CENTER })
+val hand = InstrumentationRegistry.getInstrumentation().context.assets.open("hands/$name.png").use(BitmapFactory::decodeStream)
+            // The pictures hold a 160 px Noto emoji in a 200 px square. Phones draw their own emoji differently.
+            val half = size * 200 / 160 / 2
+            drawBitmap(hand, null, RectF(110f - half, 250f - half, 110f + half, 250f + half), Paint(3))
         }
     }
 

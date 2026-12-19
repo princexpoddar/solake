@@ -58,11 +58,14 @@ class FramePerception(private val context: Context) : AutoCloseable {
         FaceLandmarker.createFromOptions(context, FaceLandmarker.FaceLandmarkerOptions.builder()
             .setBaseOptions(base).setOutputFaceBlendshapes(true).setRunningMode(RunningMode.VIDEO).build())
     } }
-    private val segmenter = lazy { model("selfie") { base ->
+    // CPU only. On some Adreno GPUs MediaPipe can't read the mask back and aborts the whole process, which no catch
+    // can stop. The model is small and runs about once a second.
+    private val segmenter = lazy {
+        val base = BaseOptions.builder().setModelAssetPath("selfie.task").setDelegate(Delegate.CPU).build()
         val options = com.google.mediapipe.tasks.vision.imagesegmenter.ImageSegmenter.ImageSegmenterOptions.builder()
             .setBaseOptions(base).setRunningMode(RunningMode.VIDEO).setOutputConfidenceMasks(true).build()
         com.google.mediapipe.tasks.vision.imagesegmenter.ImageSegmenter.createFromOptions(context,options)
-    } }
+    }
     @Volatile var audio: SoundMeter? = null
     private var lastMask = -1L
     private var mask: NormRect? = null
