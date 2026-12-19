@@ -91,6 +91,11 @@ internal class CameraControls(private val scope: kotlinx.coroutines.CoroutineSco
     val cues = CaptureCues()
     var palmSeconds by mutableIntStateOf(0)
     var thumbSeen by mutableStateOf(false)
+    /** What starts the take right now. A selected thumbs-up works straight from the preview, without tapping record. */
+    fun startCue(session: SessionController): VideoStart? = waiting ?: VideoStart.THUMB.takeIf {
+        session.state == SessionState.SETUP && !session.spec.isPhoto && session.spec.videoStart == VideoStart.THUMB &&
+            session.regionToMark == null && sheet == null
+    }
     fun clearStart() {
         cancelCountdown()
         waiting = null
@@ -240,8 +245,11 @@ internal fun CameraPanel(controls: CameraControls, session: SessionController, m
         perception.objectRegion = session.spec.objectRegion.takeIf { session.spec.tracksObject || session.profile == Profile.COOKING }
             ?: session.referenceRegion.takeIf { session.reference != null }
         perception.objectOnly = session.spec.subject == Subject.OBJECT
-        perception.watchGestures = controls.waiting == VideoStart.THUMB ||
-            stage == SessionState.CAPTURE && session.spec.videoStop == VideoStop.PALM
+        perception.wantedSign = when {
+            stage == SessionState.CAPTURE && session.spec.videoStop == VideoStop.PALM -> Gesture.OPEN_PALM
+            controls.startCue(session) == VideoStart.THUMB -> Gesture.THUMB_UP
+            else -> null
+        }
         perception.preparingVoice = controls.preparingVoice
     }
     var observation by remember { mutableStateOf<FrameObs?>(null) }
@@ -300,11 +308,14 @@ internal fun CameraPanel(controls: CameraControls, session: SessionController, m
             val decision = session.decision
             if (!controls.busy) decision?.camera?.forEach { commands.trySend(session.revision to it) }
             if (controls.sheet == null && !controls.busy && controls.ready && !session.spec.isPhoto) {
-                val signal = controls.cues.update(session.state, controls.waiting, session.spec.videoStop,
+                val signal = controls.cues.update(session.state, controls.startCue(session), session.spec.videoStop,
                     frame, decision?.framingReady == true)
                 controls.palmSeconds = controls.cues.palmSeconds
                 when (signal) {
-                    CaptureCues.Signal.START -> controls.start(session, if (controls.waiting == VideoStart.THUMB) session.spec.afterThumbSeconds else 0)
+                    CaptureCues.Signal.START -> {
+                        val delay = if (controls.startCue(session) == VideoStart.THUMB) session.spec.afterThumbSeconds else 0
+                        if (session.armDirect()) controls.start(session, delay)
+                    }
                     CaptureCues.Signal.STOP -> controls.stop()
                     CaptureCues.Signal.NONE -> Unit
                 }
@@ -355,8 +366,8 @@ internal fun CameraPanel(controls: CameraControls, session: SessionController, m
             "Stopping in ${controls.palmSeconds}… Lower your hand to cancel"
         stage == SessionState.CAPTURE && session.spec.videoStop == VideoStop.PALM &&
             (controls.camera?.supervisesVideo != true || thermal.poseOnly) -> "Palm detection paused. Use Stop or a volume button."
-        stage == SessionState.ARMED && controls.waiting == VideoStart.THUMB && thermal.poseOnly ->
-            "Gesture detection paused. Tap Record now to start."
+        controls.startCue(session) == VideoStart.THUMB && thermal.poseOnly ->
+            "Gesture detection paused. Tap the record button to start."
         stage == SessionState.ARMED && controls.waiting == VideoStart.THUMB -> ""
         stage == SessionState.ARMED && controls.waiting == VideoStart.FRAMED -> "Waiting for your subject to stay in frame"
         session.spec.guidance == Guidance.QUIET -> ""

@@ -10,7 +10,6 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.core.Delegate
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
-import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizer
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
 import com.rehearsecam.contracts.*
 import kotlinx.coroutines.runBlocking
@@ -25,7 +24,8 @@ class FramePerception(private val context: Context) : AutoCloseable {
     val studioImage = kotlinx.coroutines.flow.MutableStateFlow<Bitmap?>(null)
     private var lastStudioImageMs = -1000L
     @Volatile var objectOnly = false
-    @Volatile var watchGestures = false
+    /** The sign that starts or stops the take now. Hands are then read more often and close up. */
+    @Volatile var wantedSign: Gesture? = null
     private val productTracker = ProductTracker()
     @Volatile var profile = Profile.DANCE
     @Volatile var thermal = ThermalPolicy.FULL
@@ -53,10 +53,7 @@ class FramePerception(private val context: Context) : AutoCloseable {
     private val duetTask = poseModel(2)
     private var additionalPoses = emptyList<List<Lm>>()
     private var additionalWorlds = emptyList<List<Lm>>()
-    private val handTask = lazy { model("gesture") { base ->
-        GestureRecognizer.createFromOptions(context, GestureRecognizer.GestureRecognizerOptions.builder()
-            .setBaseOptions(base).setNumHands(2).setRunningMode(RunningMode.VIDEO).build())
-    } }
+    private val handSigns = HandSigns(context) { create -> model("gesture", create) }
     private val faceTask = lazy { model("face") { base ->
         FaceLandmarker.createFromOptions(context, FaceLandmarker.FaceLandmarkerOptions.builder()
             .setBaseOptions(base).setOutputFaceBlendshapes(true).setRunningMode(RunningMode.VIDEO).build())
@@ -100,13 +97,13 @@ class FramePerception(private val context: Context) : AutoCloseable {
         val rehearsal = stage == SessionState.REHEARSAL
         fun due(last: Long, hz: Int) = last < 0 || (time - last) * hz >= 1000
         // While the creator waits for a thumb cue, give hand inference priority over framing checks.
-        val awaitingThumb = stage == SessionState.ARMED && watchGestures && !schedule.poseOnly
-        val runPose = due(lastPose, if (awaitingThumb) 2 else if (rehearsal) 30 else 15)
+        val awaitingThumb = stage == SessionState.ARMED && wantedSign != null && !schedule.poseOnly
+        val runPose = due(lastPose, if (awaitingThumb) 5 else if (rehearsal) 30 else 15)
         val runHand = !schedule.poseOnly && due(lastHand, if (awaitingThumb) 8 else if (rehearsal && profile == Profile.SIGN) 15 else 5)
         val runFace = !schedule.poseOnly && due(lastFace, if (awaitingThumb) 1 else if (capture) 5 else if (rehearsal) 15 else 7)
         if (!runPose && !runHand && !runFace) return
         if (objectOnly && lastPose >= 0 && time - lastPose < 90) return
-        val detectHands = runHand && (!objectOnly || watchGestures)
+        val detectHands = runHand && (!objectOnly || wantedSign != null)
         if (objectOnly) lastPose = time
         val raw = image.toBitmap()
         val crop = image.cropRect
@@ -134,20 +131,7 @@ class FramePerception(private val context: Context) : AutoCloseable {
                 lastPose = time
             }
             if (detectHands) {
-                val result = handTask.value.recognizeForVideo(mp, time)
-                hands = result.landmarks().mapIndexed { index, points ->
-                    val category = result.gestures().getOrNull(index)?.maxByOrNull { it.score() }
-                    val handed = result.handedness().getOrNull(index)?.maxByOrNull { it.score() }
-                    val gesture = when (category?.categoryName()) {
-                        "Thumb_Up" -> Gesture.THUMB_UP
-                        "Open_Palm" -> Gesture.OPEN_PALM
-                        "Victory" -> Gesture.VICTORY
-                        "Closed_Fist" -> Gesture.CLOSED_FIST
-                        "Pointing_Up" -> Gesture.POINTING_UP
-                        else -> Gesture.NONE
-                    }
-                    HandObs(points.map(::landmark), handed?.categoryName() == "Right", gesture, category?.score() ?: 0f)
-                }
+                hands = handSigns.read(upright, time, pose, wantedSign)
                 lastHand = time
             }
             if (runFace && !objectOnly) {
@@ -208,7 +192,7 @@ class FramePerception(private val context: Context) : AutoCloseable {
     override fun close() {
         if (poseTask.isInitialized()) poseTask.value.close()
         if (duetTask.isInitialized()) duetTask.value.close()
-        if (handTask.isInitialized()) handTask.value.close()
+        handSigns.close()
         if (faceTask.isInitialized()) faceTask.value.close()
         if (segmenter.isInitialized()) segmenter.value.close()
         studioImage.value = null

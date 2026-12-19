@@ -62,9 +62,9 @@ The Compose screenshot tests use a simulated camera preview and sample review da
 
 Selecting capture controls saves your choices. Tap the shutter to record or arm the selected trigger.
 
-- **Start** by tapping, after a countdown, once the subject stays in frame, or with a held thumbs-up. Arm the last two from the preview. You can record immediately or go back.
-- For a delayed gesture start, select **Thumbs-up**, **3s after gesture**, and **Hold palm** in Capture controls. Tap **Done**, then **Wait for thumbs-up**. Hold a thumbs-up until the countdown begins.
-- **Stop** by tapping, pressing a volume button or saying “stop recording” with hands-free voice enabled. A timed stop counts recorded video, excluding the start delay. Palm stop is off by default. If enabled, hold the same open palm for three seconds. Lower it during the countdown to keep filming.
+- **Start** by tapping, after a countdown, once the subject stays in frame, or with a held thumbs-up. Arm framing from the preview. A selected thumbs-up works as soon as Capture controls closes, and you can still tap to record.
+- For a delayed gesture start, select **Thumbs-up**, **3s after gesture**, and **Hold palm** in Capture controls. Tap **Done**, then hold up a thumbs-up until the countdown begins.
+- **Stop** by tapping, pressing a volume button or saying “stop recording” with hands-free voice enabled. A timed stop counts recorded video, excluding the start delay. Palm stop is off by default. If enabled, hold one open palm still for three seconds. Lower it during the countdown to keep filming. Solake reads raised hands close up, so both signs work from where your full body fits the frame.
 - With **Preview both formats** enabled for video, Review saves the landscape and vertical files automatically. Open the studio beside the shutter to play recent exports.
 
 English and Hindi speech recognition runs locally on Android 10 and newer using bundled Vosk models. Grant microphone access and wait for “Listening for commands” on first use. Use the capture controls for timing and gestures.

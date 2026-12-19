@@ -87,7 +87,7 @@ class DeviceCaptureTest {
         assertEquals(3, ui.runOnUiThread { session.spec.afterThumbSeconds })
         assertEquals(com.rehearsecam.contracts.VideoStop.PALM, ui.runOnUiThread { session.spec.videoStop })
         action("Done")
-        ui.onNodeWithText("Thumbs-up + 3s · Palm stop").assertExists()
+        ui.onNodeWithText("Hold a thumbs-up, then 3s · Palm stop").assertExists()
         action("Wait for thumbs-up")
         ui.onAllNodesWithText("Hold a thumbs-up to start").onFirst().assertExists()
         // The virtual camera has no hands. Use the armed screen's explicit manual override.

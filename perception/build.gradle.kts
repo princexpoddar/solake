@@ -10,7 +10,7 @@ plugins {
 android {
     namespace = "com.rehearsecam.perception"
     compileSdk = 35
-    defaultConfig { minSdk = 29 }
+    defaultConfig { minSdk = 29; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -22,6 +22,8 @@ dependencies {
     api(project(":contracts"))
     implementation("org.tensorflow:tensorflow-lite:2.16.1")
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.6.2")
     implementation("androidx.camera:camera-core:1.5.0")
     implementation("com.google.mediapipe:tasks-vision:0.10.29")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")

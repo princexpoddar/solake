@@ -46,7 +46,7 @@ internal fun CaptureOptions(session: SessionController, thumbAvailable: Boolean,
                     shot.afterThumbSeconds, { if (it == 0) "Immediately" else "${it}s after gesture" }) {
                     session.changeSpec(shot.copy(afterThumbSeconds = it))
                 }
-                Caption("Tap Wait for thumbs-up to arm. Show a clear thumbs-up and hold until Solake detects it.")
+                Caption("Close this sheet and hold up a thumbs-up for a second. No tap needed.")
             }
             VideoStart.FRAMED -> Caption("Tap Wait for framing to arm. Recording starts after the subject stays in frame.")
             VideoStart.MANUAL -> Unit

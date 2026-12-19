@@ -223,12 +223,13 @@ private fun StageActions(session: SessionController, controls: CameraControls, s
             VideoStop.PALM -> "Hold an open palm for 3 s to stop"
             VideoStop.MANUAL -> if (controls.voiceReady && controls.handsFreeOn) "Say “stop recording” or tap stop" else "Tap stop or press a volume button"
         }
+        stage == SETUP && controls.thumbSeen -> "Thumb detected. Keep holding"
         stage == SETUP && !spec.isPhoto && (spec.videoStart != VideoStart.MANUAL || spec.videoStop != VideoStop.MANUAL) -> {
             val start = when (spec.videoStart) {
                 VideoStart.MANUAL -> "Tap to start"
                 VideoStart.TIMER -> "Start in ${spec.delaySeconds}s"
                 VideoStart.FRAMED -> "Start when framed"
-                VideoStart.THUMB -> if (spec.afterThumbSeconds == 0) "Thumbs-up start" else "Thumbs-up + ${spec.afterThumbSeconds}s"
+                VideoStart.THUMB -> if (spec.afterThumbSeconds == 0) "Hold a thumbs-up to start" else "Hold a thumbs-up, then ${spec.afterThumbSeconds}s"
             }
             val stop = when (spec.videoStop) {
                 VideoStop.MANUAL -> "Manual stop"
