@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import com.rehearsecam.app.ui.*
 import com.rehearsecam.contracts.*
 import com.rehearsecam.contracts.SessionState.*
-import com.rehearsecam.director.ShotPlanner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +47,7 @@ private val TopBarHeight = 56.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CameraScreen(session: SessionController, controls: CameraControls, scope: CoroutineScope, videoAction: String,
-    planShot: (String) -> Unit, submit: (String) -> Unit, heard: (String) -> Unit, setLevel: (LevelMode) -> Unit) {
+    submit: (String) -> Unit, heard: (String) -> Unit, setLevel: (LevelMode) -> Unit) {
     val stage = session.state
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
@@ -56,7 +55,7 @@ internal fun CameraScreen(session: SessionController, controls: CameraControls, 
         val rail = if (sideControls) (maxWidth * .42f).coerceAtMost(360.dp) else 0.dp
         Box(Modifier.fillMaxSize().padding(end = rail)) {
             CameraPanel(controls, session, Modifier.fillMaxSize(), topInset = statusTop + TopBarHeight) { env ->
-                CameraSheets(session, controls, scope, env, planShot, submit, setLevel)
+                CameraSheets(session, controls, scope, env, setLevel)
             }
             val marking = session.regionToMark
             if (controls.cameraPermitted && marking == null) TopBar(session, controls, Modifier.align(Alignment.TopCenter).statusBarsPadding())
@@ -78,7 +77,7 @@ internal fun CameraScreen(session: SessionController, controls: CameraControls, 
             ControlBand(session, controls, scope, videoAction)
         }
     }
-    InputPanel(controls, session.language, stage, submit, heard, session.plannerOpen && stage == SETUP, ui = false)
+    InputPanel(controls, session.language, stage, submit, heard)
 }
 
 /** A small white icon button over the feed. [on] draws a faint disc behind it. */
@@ -99,10 +98,10 @@ private fun TopBar(session: SessionController, controls: CameraControls, modifie
     val context = LocalContext.current
     Row(modifier.fillMaxWidth().height(TopBarHeight).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (stage != CAPTURE) {
-            BarIcon(Icons.Outlined.Settings, "Settings") { controls.sheet = CameraSheet.SETTINGS }
+            BarIcon(Icons.Outlined.Settings, "Settings", enabled = editable) { controls.sheet = CameraSheet.SETTINGS }
             val (timerIcon, timerLabel) = timerState(spec)
             BarIcon(timerIcon, timerLabel, on = timerLabel != "Timer off", enabled = editable) {
-                session.changeSpec(nextTimer(spec)); controls.message = timerState(session.spec).second
+                controls.sheet = CameraSheet.CAPTURE_OPTIONS
             }
             val (guideIcon, guideLabel) = when (spec.guidance) {
                 Guidance.SPOKEN -> Icons.Outlined.VolumeUp to "Spoken directions"
@@ -158,19 +157,6 @@ private fun timerState(spec: ShotSpec): Pair<ImageVector, String> = if (spec.isP
     VideoStart.TIMER -> (if (spec.delaySeconds >= 10) Icons.Outlined.Timer10 else Icons.Outlined.Timer3) to "Start in ${spec.delaySeconds} s"
     VideoStart.FRAMED -> Icons.Outlined.CenterFocusWeak to "Start when you're in frame"
     VideoStart.THUMB -> Icons.Outlined.ThumbUp to "Start on thumbs-up"
-}
-
-private fun nextTimer(s: ShotSpec): ShotSpec = if (s.isPhoto) when {
-    s.trigger == Trigger.MANUAL -> s.copy(trigger = Trigger.TIMER, delaySeconds = 3)
-    s.trigger == Trigger.TIMER && s.delaySeconds < 10 -> s.copy(delaySeconds = 10)
-    s.trigger == Trigger.TIMER -> s.copy(trigger = Trigger.WHEN_READY)
-    else -> s.copy(trigger = Trigger.MANUAL)
-} else when {
-    s.videoStart == VideoStart.MANUAL -> s.copy(videoStart = VideoStart.TIMER, delaySeconds = 3)
-    s.videoStart == VideoStart.TIMER && s.delaySeconds < 10 -> s.copy(delaySeconds = 10)
-    s.videoStart == VideoStart.TIMER -> s.copy(videoStart = VideoStart.FRAMED)
-    s.videoStart == VideoStart.FRAMED -> s.copy(videoStart = VideoStart.THUMB, afterThumbSeconds = 0)
-    else -> s.copy(videoStart = VideoStart.MANUAL)
 }
 
 /** Short confirmations ("Timer 3 s", "Photo saved") that fade after a few seconds. */
@@ -230,12 +216,26 @@ private fun StageActions(session: SessionController, controls: CameraControls, s
     val hint = when {
         controls.countdown > 0 -> null
         stage == ARMED && spec.isPhoto -> "Waiting for a steady, sharp frame"
-        stage == ARMED && controls.waiting == VideoStart.THUMB -> "Hold a thumbs-up to start"
+        stage == ARMED && controls.waiting == VideoStart.THUMB -> if (controls.thumbSeen) "Thumb detected. Keep holding" else "Hold a thumbs-up to start"
         stage == ARMED && controls.waiting == VideoStart.FRAMED -> "Starts when you're in frame"
         stage == CAPTURE -> when (spec.videoStop) {
             VideoStop.TIMED -> "Recording for ${spec.stopAfterSeconds} s"
             VideoStop.PALM -> "Hold an open palm for 3 s to stop"
             VideoStop.MANUAL -> if (controls.voiceReady && controls.handsFreeOn) "Say “stop recording” or tap stop" else "Tap stop or press a volume button"
+        }
+        stage == SETUP && !spec.isPhoto && (spec.videoStart != VideoStart.MANUAL || spec.videoStop != VideoStop.MANUAL) -> {
+            val start = when (spec.videoStart) {
+                VideoStart.MANUAL -> "Tap to start"
+                VideoStart.TIMER -> "Start in ${spec.delaySeconds}s"
+                VideoStart.FRAMED -> "Start when framed"
+                VideoStart.THUMB -> if (spec.afterThumbSeconds == 0) "Thumbs-up start" else "Thumbs-up + ${spec.afterThumbSeconds}s"
+            }
+            val stop = when (spec.videoStop) {
+                VideoStop.MANUAL -> "Manual stop"
+                VideoStop.TIMED -> "${spec.stopAfterSeconds}s recording"
+                VideoStop.PALM -> "Palm stop"
+            }
+            "$start · $stop"
         }
         stage == REHEARSAL && session.canRecordAnyway ->
             "Framing hasn't passed after ${session.failedChecks} checks. Record anyway and the review marks every moment out of frame"
@@ -257,7 +257,7 @@ private fun StageActions(session: SessionController, controls: CameraControls, s
                     Chip("Cancel", Icons.Outlined.Close) { session.cancelRegion() }
                 } else {
                     Chip("Studio tools", Icons.Outlined.AutoAwesome) { controls.sheet = CameraSheet.CREATIVE }
-                    Chip("Describe your shot", Icons.Outlined.ChatBubbleOutline) { session.showPlanner(true) }
+                    Chip("Capture controls", Icons.Outlined.Tune) { controls.sheet = CameraSheet.CAPTURE_OPTIONS }
                     if (!spec.isPhoto && !spec.tracksObject) Chip("Rehearse", Icons.AutoMirrored.Outlined.DirectionsRun) { session.advance() }
                     if (spec.tracksObject) Chip(if (spec.objectRegion == null) "Select product" else "Reselect product", Icons.Outlined.CropFree) {
                         session.askForRegion("product")
@@ -275,7 +275,8 @@ private fun StageActions(session: SessionController, controls: CameraControls, s
                 Chip(if (session.plan == null) "Plan framing" else "Check rehearsal", primary = true, enabled = controls.ready) { session.advance() }
                 if (session.canRecordAnyway) Chip("Record anyway", Icons.Outlined.FiberManualRecord, enabled = controls.ready && !controls.busy) {
                     controls.beginVideo(session)
-                } else Chip("Skip and record", enabled = controls.ready && !controls.busy) { if (session.armDirect()) controls.start(session) }
+                } else Chip(if (spec.videoStart == VideoStart.MANUAL) "Skip and record" else "Skip rehearsal",
+                    enabled = controls.ready && !controls.busy) { controls.beginVideo(session) }
             }
             stage == ARMED && !controls.busy -> Chip("Cancel", Icons.Outlined.Close) {
                 if (spec.isPhoto) session.disarm() else controls.cancelStart(session)
@@ -437,7 +438,7 @@ private fun LastPhoto(uri: android.net.Uri?, open: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CameraSheets(session: SessionController, controls: CameraControls, scope: CoroutineScope, env: CameraEnv,
-    planShot: (String) -> Unit, submit: (String) -> Unit, setLevel: (LevelMode) -> Unit) {
+    setLevel: (LevelMode) -> Unit) {
     val stage = session.state
     val context = LocalContext.current
     SideEffect {
@@ -448,19 +449,12 @@ private fun CameraSheets(session: SessionController, controls: CameraControls, s
         }
     }
     LaunchedEffect(stage) { if (stage == PREFLIGHT) controls.sheet = CameraSheet.CHECKS }
-    if (session.plannerOpen && stage == SETUP) Sheet({ session.showPlanner(false) }) {
-        Text("Plan your shot", style = MaterialTheme.typography.titleLarge, color = Tokens.fg)
-        Caption("Say or type what you're filming. Solake sets the framing, timer and stop for you.")
-        PlanContent(session, controls, planShot)
-        if (session.spec.videoStart == VideoStart.THUMB && !session.spec.isPhoto && session.regionToMark == null) {
-            PrimaryButton("Arm thumbs-up start", {
-                session.showPlanner(false)
-                controls.beginVideo(session)
-            }, enabled = controls.ready && !controls.busy && !controls.planning)
-        }
-        OutlineButton(session.regionToMark?.let { "Mark $it in camera" } ?: "Done", { session.showPlanner(false) })
-    }
     when (controls.sheet) {
+        CameraSheet.CAPTURE_OPTIONS -> Sheet({ controls.sheet = null }) {
+            Text("Capture controls", style = MaterialTheme.typography.titleLarge, color = Tokens.fg)
+            CaptureOptions(session, !env.thermal.poseOnly, controls.ready && env.device.supervisesVideo && !env.thermal.poseOnly)
+            PrimaryButton("Done", { controls.sheet = null })
+        }
         CameraSheet.CREATIVE -> Sheet({ controls.sheet = null }) { StudioTools(session, controls, env.device) }
         CameraSheet.SETTINGS -> Sheet({ controls.sheet = null }) {
             Text("Settings", style = MaterialTheme.typography.titleLarge, color = Tokens.fg)
@@ -474,7 +468,7 @@ private fun CameraSheets(session: SessionController, controls: CameraControls, s
                 Segmented(Lang.entries, session.language, { if (it == Lang.HI) "हिन्दी" else "English" }, { session.language = it })
             }
             if (session.profile == Profile.TALK) ScriptField(session)
-            SheetSection("Voice") { VoiceSettings(controls) { command -> controls.sheet = null; submit(command) } }
+            SheetSection("Voice") { VoiceSettings(controls) }
             SheetSection("Camera") { CameraTools(session, controls, scope, env) }
             session.archive?.let { SheetSection("Saved sessions") { ArchivePanel(it, session::rankTakes) } }
             OutlineButton("Close settings", { controls.sheet = null })
@@ -533,7 +527,7 @@ private fun SheetSection(title: String, content: @Composable ColumnScope.() -> U
 }
 
 @Composable
-private fun VoiceSettings(controls: CameraControls, submit: (String) -> Unit) {
+private fun VoiceSettings(controls: CameraControls) {
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Hands-free voice", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Tokens.fg)
@@ -548,34 +542,33 @@ private fun VoiceSettings(controls: CameraControls, submit: (String) -> Unit) {
         controls.handsFree -> "Listening for commands. Say “rehearse”, “check”, “start” or “take three photos”."
         else -> "Hold a volume or headset button to speak a command"
     })
-    var command by remember { mutableStateOf("") }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(command, { command = it }, Modifier.weight(1f), placeholder = { Text("Type a command") }, singleLine = true,
-            shape = RoundedCornerShape(Tokens.radiusLg), colors = fieldColors())
-        OutlineButton("Run", { submit(command); command = "" }, enabled = command.isNotBlank(), compact = true)
-    }
+    if (!controls.micGranted) OutlineButton("Allow microphone", { controls.requestMic?.invoke() }, compact = true)
+    Caption("Supported voice commands: start, stop, rehearse, check, wider, closer, take a photo, or take three photos.")
+
 }
 
 /** Exposure, frame rate and capture modes, plus diagnostics for evaluation runs. */
 @Composable
 private fun CameraTools(session: SessionController, controls: CameraControls, scope: CoroutineScope, env: CameraEnv) {
     val device = env.device
-    val buttons = listOf(
-        "EV +1" to CameraCommand.SetExposureSteps(1),
-        "Meter centre" to CameraCommand.MeterOn(NormRect(.4f, .4f, .6f, .6f)),
-        "30 fps" to CameraCommand.SetFps(30), "60 fps" to CameraCommand.SetFps(60),
-        "Low-light boost" to CameraCommand.LowLightBoost(true), "Six photos" to null) +
-        (controls.camera?.profile?.modes.orEmpty()).map { humanize(it.name) to CameraCommand.SetMode(it) }
+    val buttons = buildList {
+        add("EV +1" to CameraCommand.SetExposureSteps(1))
+        add("Meter centre" to CameraCommand.MeterOn(NormRect(.4f, .4f, .6f, .6f)))
+        if (device.supportsFps(30)) add("30 fps" to CameraCommand.SetFps(30))
+        if (device.supportsFps(60)) add("60 fps" to CameraCommand.SetFps(60))
+        if (device.supportsBoost) add("Low-light boost" to CameraCommand.LowLightBoost(true))
+        if (session.spec.isPhoto) addAll(controls.camera?.profile?.modes.orEmpty().map {
+            humanize(it.name) to CameraCommand.SetMode(it)
+        })
+    }
     buttons.chunked(2).forEach { group ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             group.forEach { (label, command) ->
                 OutlineButton(label, {
                     cameraAction(controls, scope) {
-                        controls.message = if (command == null) "Saved ${session.capturePhotos(device, 6)} photos" else {
-                            device.execute(command)
-                            if (command is CameraCommand.SetExposureSteps) session.changeSpec(session.spec.copy(lockExposure = true))
-                            label
-                        }
+                        device.execute(command)
+                        if (command is CameraCommand.SetExposureSteps) session.changeSpec(session.spec.copy(lockExposure = true))
+                        controls.message = label
                     }
                 }, Modifier.weight(1f), enabled = controls.ready && !controls.busy, compact = true)
             }

@@ -9,7 +9,6 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import androidx.lifecycle.ViewModel
 import com.rehearsecam.contracts.*
-import com.rehearsecam.director.PlanQuestion
 import com.rehearsecam.contracts.SessionState.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -192,38 +191,8 @@ class SessionController @Inject constructor(private val engine: Engine, val arch
     private var reviewedFrames: List<FrameObs> = emptyList()
     var regionToMark by mutableStateOf<String?>(null)
         private set
-    var plannerOpen by mutableStateOf(false)
-        private set
-    var questions by mutableStateOf(emptyList<PlanQuestion>())
-        private set
-    fun planQuestions(next: List<PlanQuestion>) {
-        revision++
-        questions = next
-        if (next.isNotEmpty()) plannerOpen = true
-    }
-    fun showPlanner(open: Boolean) {
-        if (open == plannerOpen) return
-        plannerOpen = open
-        planQuestions(emptyList())
-    }
-    var conversation by mutableStateOf(emptyList<Pair<String,String>>())
-        private set
-    var canUndo by mutableStateOf(false)
-        private set
     var revision by mutableLongStateOf(0)
         private set
-    private var previousSpec: ShotSpec? = null
-    fun reply(text: String, response: String) {
-        conversation = (conversation + (text to response)).takeLast(6)
-    }
-    fun undoEdit() {
-        val previous = previousSpec ?: return
-        changeSpec(previous)
-        previousSpec = null
-        canUndo = false
-        regionToMark = null
-        reply("Undo", com.rehearsecam.director.ShotPlanner.describe(spec))
-    }
     fun openCamera() { if (state == IDLE) state = SETUP }
     /** Starting fresh from Settings keeps the bound camera and its capabilities. */
     fun restartCamera(boundDevice: DeviceProfile?) {
@@ -232,14 +201,8 @@ class SessionController @Inject constructor(private val engine: Engine, val arch
         boundDevice?.let { configure(it) }
     }
 
-    fun resetPlan() {
-        val medium = spec.medium
-        changeSpec(defaultSpec(profile).copy(medium=medium))
-        reply("Reset",com.rehearsecam.director.ShotPlanner.describe(spec))
-    }
-    fun checks() { if (state == SETUP) { showPlanner(false); state = PREFLIGHT } }
+    fun checks() { if (state == SETUP) { state = PREFLIGHT } }
     fun armDirect(): Boolean {
-        showPlanner(false)
         if (state !in listOf(SETUP, REHEARSAL)) return state == ARMED
         startArchive()
         regionToMark = null
@@ -365,9 +328,6 @@ class SessionController @Inject constructor(private val engine: Engine, val arch
         guidance = if (p == Profile.SIGN) Guidance.VISUAL else Guidance.SPOKEN, customReview = true)
     fun changeSpec(value: ShotSpec) {
         if (state !in listOf(IDLE, PREFLIGHT, SETUP)) return
-        questions = emptyList()
-        previousSpec = spec
-        canUndo = true
         revision++
         prompt = ""
         regionToMark = null
@@ -466,7 +426,7 @@ class SessionController @Inject constructor(private val engine: Engine, val arch
         state = when (state) {
             IDLE -> PREFLIGHT
             PREFLIGHT -> SETUP
-            SETUP -> { startArchive(); showPlanner(false); plan = null; regionToMark = null; failedChecks = 0; unverifiedTake = false; REHEARSAL }
+            SETUP -> { startArchive(); plan = null; regionToMark = null; failedChecks = 0; unverifiedTake = false; REHEARSAL }
             REHEARSAL -> {
                 val previous = plan
                 if (previous != null && (System.nanoTime()-lastFrameArrivalNs > 750_000_000L || !hasVerificationWindow(frames))) {
@@ -633,10 +593,6 @@ class SessionController @Inject constructor(private val engine: Engine, val arch
         unverifiedTake = false
         state = IDLE
         revision++
-        showPlanner(false)
-        previousSpec = null
-        canUndo = false
-        conversation = emptyList()
         spec = defaultSpec(profile).copy(levelMode=spec.levelMode)
         frames.clear()
         report = null

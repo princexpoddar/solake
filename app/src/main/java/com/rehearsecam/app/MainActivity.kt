@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -20,8 +19,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
 import com.rehearsecam.app.ui.*
 import com.rehearsecam.contracts.*
-import com.rehearsecam.director.CapturePlanner
-import com.rehearsecam.director.ShotPlanner
 import com.rehearsecam.contracts.Lang
 import com.rehearsecam.contracts.LevelMode
 import androidx.compose.ui.unit.dp
@@ -92,36 +89,20 @@ internal fun SessionScreen(session: SessionController = viewModel()) {
             when {
                 stage == CAPTURE -> controls.stop()
                 stage == ARMED -> controls.cancelStart(session)
-                session.plannerOpen -> session.showPlanner(false)
+                controls.sheet != null -> controls.sheet = null
                 else -> session.finish()
             }
         }
     }
-    var editJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    val planShot: (String) -> Unit = { text ->
-        editJob?.cancel()
-        editJob = scope.launch {
-            controls.planning = true
-            try {
-                editShot(text, session, if (director.available) { prompt -> director.turn(prompt) } else null)
-            } finally { controls.planning = false }
-            if (!session.plannerOpen && session.state == SETUP) controls.message = ShotPlanner.describe(session.spec)
-        }
-    }
     val submit: (String) -> Unit = { text ->
         val command = session.parse(text)
-        if (session.plannerOpen) planShot(text)
-        else if (command != null) dispatch(command,session,controls,scope)
-        else if (stage == SETUP && (!director.available || CapturePlanner.recognizes(session.spec,text))) planShot(text)
-        else scope.launch {
-            try { runDirector(context,text,director,session,controls,scope) }
-            catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: Exception) { controls.message=e.message ?: "Director unavailable" }
-        }
+        if (command == null) controls.message = "Command not recognized. Use Capture controls for timing."
+        else if (controls.sheet == null) dispatch(command, session, controls, scope)
+        else controls.message = "Close settings to use voice commands."
     }
     // Hands-free speech runs all the time, so only short grammar commands act; anything else is ignored.
     val heard: (String) -> Unit = { text ->
-        if (!session.plannerOpen && controls.sheet == null) session.parse(text)?.let { command ->
+        if (controls.sheet == null) session.parse(text)?.let { command ->
             if (session.state == CAPTURE && command != Command.Stop) return@let
             controls.message = "Heard \"$text\""
             dispatch(command,session,controls,scope)
@@ -154,9 +135,9 @@ internal fun SessionScreen(session: SessionController = viewModel()) {
                 session.report?.let { ReviewPanel(session, it, if (director.available) { prompt -> director.turn(prompt) } else null) }
                 if (controls.message.isNotBlank()) Caption(controls.message)
                 PrimaryButton("Another take", session::advance, enabled = !controls.busy && session.exportingVersion == null)
-                InputPanel(controls, session.language, stage, submit, heard, false, ui = false)
+                InputPanel(controls, session.language, stage, submit, heard)
             }
-            else -> CameraScreen(session, controls, scope, videoAction, planShot, submit, heard, setLevel)
+            else -> CameraScreen(session, controls, scope, videoAction, submit, heard, setLevel)
         }
     }
 }

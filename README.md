@@ -27,9 +27,9 @@ Solake checks the **widest move** while there’s still time to change the shot.
 
 ## Try it on a phone
 
-1. Open the camera and choose **Photo** or **Video**. Tap the shutter once the preview is ready.
-2. Open **Describe your shot**. Try “Film my footwork. Start in five seconds and record for thirty seconds.” Or tap **Guide me** to choose framing, start and stop one at a time. Tap **Skip** to keep a setting.
-3. For a tabletop photo, try “Three photos of my watch with no filter.” Tap the watch in the preview to track it. Pick a timer or **When ready** under **Shot options** for hands-free capture.
+1. Open the camera and choose **Photo** or **Video**. Wait for the preview to be ready.
+2. Open **Capture controls** to choose how to start and stop a video, or how to trigger a photo. Choose framing and look under **Settings → Shot**.
+3. For a tabletop photo, select **Photo → Tabletop**, tap **Select product**, and mark the item. Choose a timer or **When steady** under **Capture controls**.
 4. For a moving shot, **Rehearse** checks your widest move before recording. You can also record immediately. Use **Guidance** to choose visual, spoken or quiet directions before filming. During recording, directions stay on screen and voice commands stay available.
 5. Review clips in **Moments to check**. Photos appear in **Photo studio**. **Touch up** applies the light and colour changes Solake suggests for that photo, and **Adjust** opens sliders for brightness, contrast, highlights, shadows, white and black point, warmth, tint, saturation and sharpness. Edits save as a copy alongside the original.
 
@@ -56,20 +56,18 @@ The Compose screenshot tests use a simulated camera preview and sample review da
 | Dance | Full body and feet through the move. The competition preset checks a continuous landscape take. |
 | Sign | Face, hands and upper body, with extra room for signing and visual cues. |
 | Talk | Face, shoulders and microphone levels. Paste a script into the teleprompter. |
-| Travel | Keep a landmark visible. Mark its opposite corners in the preview when prompted. |
+| Travel | Keep a landmark visible. Tap Mark landmark and mark its opposite corners in the preview. |
 | Cooking | Keep working hands in view above the counter. |
 | Product | Tap a tabletop or handheld item to track its position, focus and judge sharpness. Compare burst photos by detail and exposure. |
 
-Planning never starts the camera recording. If you ask for an ending Solake can’t detect, like the end of a song, it keeps your framing and offers stop options.
+Selecting capture controls saves your choices. Tap the shutter to record or arm the selected trigger.
 
 - **Start** by tapping, after a countdown, once the subject stays in frame, or with a held thumbs-up. Arm the last two from the preview. You can record immediately or go back.
-- For a delayed gesture start, type “When I show my thumb, start after three seconds and when my palm is shown, stop.” Tap **Apply**, check the plan, then tap **Arm thumbs-up start**. Hold a thumbs-up until the countdown begins.
+- For a delayed gesture start, select **Thumbs-up**, **3s after gesture**, and **Hold palm** in Capture controls. Tap **Done**, then **Wait for thumbs-up**. Hold a thumbs-up until the countdown begins.
 - **Stop** by tapping, pressing a volume button or saying “stop recording” with hands-free voice enabled. A timed stop counts recorded video, excluding the start delay. Palm stop is off by default. If enabled, hold the same open palm for three seconds. Lower it during the countdown to keep filming.
 - With **Preview both formats** enabled for video, Review saves the landscape and vertical files automatically. Open the studio beside the shutter to play recent exports.
 
-The shot planner understands common English and Hindi requests offline. With the optional local director model installed, it can also interpret broader descriptions.
-
-English and Hindi speech recognition runs locally on Android 10 and newer using bundled Vosk models. Grant microphone access and wait for “Listening for commands” on first use. Commands also work as text or gestures.
+English and Hindi speech recognition runs locally on Android 10 and newer using bundled Vosk models. Grant microphone access and wait for “Listening for commands” on first use. Use the capture controls for timing and gestures.
 
 ## How Solake plans the shot
 
@@ -79,7 +77,7 @@ English and Hindi speech recognition runs locally on Android 10 and newer using 
 
 **Watch and review.** The [Kotlin engine](engine/api) combines pose, light, motion and sound observations. [Review](engine/review) links issues to timestamps. [Media3](export) uses the recorded positions to reframe a copy in 16:9 or 9:16. If the camera cannot analyse during video, Solake flags that limitation and falls back to a centre crop.
 
-The [app](app/src/main/AndroidManifest.xml) requests no internet permission. Camera guidance runs locally. The optional [Gemma director](director) handles open-ended requests and summaries through LiteRT-LM. Solake checks proposed actions against the current session and camera capabilities before applying them.
+The [app](app/src/main/AndroidManifest.xml) requests no internet permission. Camera guidance runs locally. The optional [Gemma director](director) produces take-review summaries through LiteRT-LM. Capture controls and the offline command grammar drive camera actions.
 
 ## What we tested
 
@@ -131,7 +129,7 @@ The JVM and Android debug unit suites cover camera, speech and framing behavior,
 | [app](app) · [camera](camera) | Jetpack Compose, Hilt, CameraX and device capabilities |
 | [perception](perception) · [voice](voice) | MediaPipe Tasks, YAMNet, motion sensors, gesture holds and Android speech |
 | [contracts](contracts) · [engine](engine) | Observations and decisions, geometry, framing, rehearsal, photo selection, grammar, review and crop paths |
-| [director](director) | Optional Google Gemma 4 E2B via LiteRT-LM and validated camera commands |
+| [director](director) | Optional Google Gemma 4 E2B via LiteRT-LM for take-review summaries |
 | [data](data) · [export](export) | Local session archive, take logs and Media3 video export |
 
 The [model list](perception/build.gradle.kts) pins Google’s MediaPipe vision models and YAMNet. The [optional Gemma weights](app/kit/README.md) have separate terms.

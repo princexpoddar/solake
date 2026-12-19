@@ -45,18 +45,15 @@ internal class CameraEnv(
     val setDebug: (Boolean) -> Unit,
 )
 
-/** The pose score that counts as matched and starts the hold before the shutter fires. */
-private const val POSE_SHOOT_SCORE = 82
-
-internal enum class CameraSheet { PLAN, SETTINGS, STUDIO, CHECKS, CREATIVE }
+internal enum class CameraSheet { CAPTURE_OPTIONS, SETTINGS, STUDIO, CHECKS, CREATIVE }
 
 /** Spoken and audible guidance must stop before CameraX opens the recording microphone. */
 internal fun guidanceBlocked(stage: SessionState, isPhoto: Boolean, busy: Boolean): Boolean =
     stage == SessionState.CAPTURE || (stage == SessionState.ARMED && !isPhoto && busy)
 
 internal class CameraControls(private val scope: kotlinx.coroutines.CoroutineScope) {
-    var dictate: (() -> Unit)? by mutableStateOf(null)
-    var keyframe: (() -> ByteArray?)? = null
+    var requestMic: (() -> Unit)? by mutableStateOf(null)
+    var micGranted by mutableStateOf(false)
     var say: ((Utterance) -> Unit)? = null
     var quietGuidance: (() -> Unit)? = null
     var camera by mutableStateOf<DeviceCamera?>(null)
@@ -67,7 +64,6 @@ internal class CameraControls(private val scope: kotlinx.coroutines.CoroutineSco
     var message by mutableStateOf("")
     var listening by mutableStateOf(false)
     var handsFree by mutableStateOf(false)
-    var planning by mutableStateOf(false)
     var voiceReady by mutableStateOf(false)
     var preparingVoice by mutableStateOf(false)
     /** Whether the pose picker strip is open. */
@@ -94,19 +90,20 @@ internal class CameraControls(private val scope: kotlinx.coroutines.CoroutineSco
         private set
     val cues = CaptureCues()
     var palmSeconds by mutableIntStateOf(0)
+    var thumbSeen by mutableStateOf(false)
     fun clearStart() {
         cancelCountdown()
         waiting = null
         cues.reset()
         palmSeconds = 0
+        thumbSeen = false
     }
     fun cancelStart(session: SessionController) {
         clearStart()
         session.disarm()
     }
-    fun beginVideo(session: SessionController, fromVoice: Boolean = false) {
+    fun beginVideo(session: SessionController) {
         if (busy || !ready || session.spec.isPhoto) return
-        val direct = session.state == SessionState.SETUP
         if (!session.recordAnyway() && !session.armDirect()) return
         when (val mode = session.spec.videoStart) {
             VideoStart.FRAMED, VideoStart.THUMB -> {
@@ -114,7 +111,7 @@ internal class CameraControls(private val scope: kotlinx.coroutines.CoroutineSco
                 waiting = mode
             }
             VideoStart.TIMER -> start(session, session.spec.delaySeconds)
-            VideoStart.MANUAL -> start(session, if (direct && !fromVoice) 0 else 3)
+            VideoStart.MANUAL -> start(session)
         }
     }
     fun photoTimer(seconds: Int, shoot: () -> Unit) {
@@ -132,6 +129,7 @@ internal class CameraControls(private val scope: kotlinx.coroutines.CoroutineSco
         waiting = null
         cues.reset()
         palmSeconds = 0
+        thumbSeen = false
         val limit = session.spec.stopAfterSeconds?.takeIf { session.spec.videoStop == VideoStop.TIMED }
         busy = true
         countdownJob = scope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
@@ -224,8 +222,8 @@ internal fun CameraPanel(controls: CameraControls, session: SessionController, m
         thermal == com.rehearsecam.perception.ThermalPolicy.FULL && stage in listOf(SessionState.PREFLIGHT,SessionState.SETUP,SessionState.REHEARSAL) &&
         ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     val useVoiceAudio = controls.handsFree || controls.listening
-    DisposableEffect(meterActive, useVoiceAudio, perception, session.plannerOpen) {
-        val meter = if (meterActive && (!session.plannerOpen || useVoiceAudio)) com.rehearsecam.perception.SoundMeter(context.applicationContext) else null
+    DisposableEffect(meterActive, useVoiceAudio, perception) {
+        val meter = if (meterActive) com.rehearsecam.perception.SoundMeter(context.applicationContext) else null
         perception.audio = meter
         if (useVoiceAudio) {
             meter?.startFromVoice()
@@ -249,31 +247,16 @@ internal fun CameraPanel(controls: CameraControls, session: SessionController, m
     var observation by remember { mutableStateOf<FrameObs?>(null) }
     val voice = remember(context, session, controls) {
         com.rehearsecam.voice.VoiceOutput(context,
-            canPlay = { !guidanceBlocked(session.state, session.spec.isPhoto, controls.busy) },
+            canPlay = { controls.sheet == null && !guidanceBlocked(session.state, session.spec.isPhoto, controls.busy) },
             torch = { controls.camera?.torch(it) })
     }
     LaunchedEffect(voice,session.language) { voice.language(session.language) }
     DisposableEffect(voice,view) {
         controls.quietGuidance = voice::quiet
-        controls.say = { if (session.spec.guidance == Guidance.SPOKEN && !session.plannerOpen && session.profile != Profile.SIGN) voice.speak(it) }
-        controls.keyframe = {
-            view.bitmap?.let { raw ->
-                val width = minOf(384,raw.width)
-                val scaled = android.graphics.Bitmap.createScaledBitmap(raw,width,(raw.height*width/raw.width).coerceAtLeast(1),true)
-                val front = observation?.frontCamera == true
-                val bitmap = if (front) android.graphics.Bitmap.createBitmap(scaled,0,0,scaled.width,scaled.height,
-                    android.graphics.Matrix().apply { setScale(-1f,1f) },true) else scaled
-                try {
-                    java.io.ByteArrayOutputStream().use { out ->
-                        bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,80,out)
-                        out.toByteArray()
-                    }
-                } finally { if (bitmap !== scaled) bitmap.recycle(); if (scaled !== raw) scaled.recycle(); raw.recycle() }
-            }
-        }
-        onDispose { controls.keyframe = null; controls.say = null; controls.quietGuidance = null; voice.close() }
+        controls.say = { if (session.spec.guidance == Guidance.SPOKEN && session.profile != Profile.SIGN) voice.speak(it) }
+        onDispose { controls.say = null; controls.quietGuidance = null; voice.close() }
     }
-    LaunchedEffect(stage) { if (stage == SessionState.CAPTURE) voice.quiet() }
+    LaunchedEffect(stage, controls.sheet) { if (stage == SessionState.CAPTURE || controls.sheet != null) voice.quiet() }
     val preflight = remember(perception) { PreflightWindow() }
     LaunchedEffect(session.plan) {
         if (session.state == SessionState.REHEARSAL) session.plan?.let { plan ->
@@ -293,13 +276,9 @@ internal fun CameraPanel(controls: CameraControls, session: SessionController, m
             catch (e: Exception) { controls.message = e.message ?: "Camera adjustment failed" }
         }
     }
-    val hold = remember(perception) { com.rehearsecam.voice.GestureHold() }
     var observationHz by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(perception, voice) {
         var firstNs = 0L
-        var poseHeldNs = 0L
-        var poseShot = false
-        var lastGuide: String? = null
         var poseTipNs = 0L
         var issueNs = 0L
         var hadIssue = false
@@ -320,7 +299,7 @@ internal fun CameraPanel(controls: CameraControls, session: SessionController, m
             val visual = session.profile == Profile.SIGN
             val decision = session.decision
             if (!controls.busy) decision?.camera?.forEach { commands.trySend(session.revision to it) }
-            if (controls.sheet == null && !session.plannerOpen && !controls.busy && controls.ready && !session.spec.isPhoto) {
+            if (controls.sheet == null && !controls.busy && controls.ready && !session.spec.isPhoto) {
                 val signal = controls.cues.update(session.state, controls.waiting, session.spec.videoStop,
                     frame, decision?.framingReady == true)
                 controls.palmSeconds = controls.cues.palmSeconds
@@ -329,12 +308,11 @@ internal fun CameraPanel(controls: CameraControls, session: SessionController, m
                     CaptureCues.Signal.STOP -> controls.stop()
                     CaptureCues.Signal.NONE -> Unit
                 }
-            } else controls.cues.reset()
-            if (controls.sheet == null && session.profile != Profile.SIGN && controls.pose == null && session.spec.isPhoto && !session.plannerOpen && session.spec.trigger == Trigger.MANUAL &&
-                frame.freshHands && hold.update(frame.hands,frame.tNanos) == Gesture.VICTORY)
-                dispatch(Command.Photos(session.spec.count),session,controls,scope)
-            if (controls.sheet == null && decision?.fireShutter == true && session.state == SessionState.ARMED && session.spec.isPhoto && !session.plannerOpen) dispatch(Command.Photos(session.spec.count),session,controls,scope)
-            if (controls.sheet == null && !quietTake && !visual && session.spec.guidance == Guidance.SPOKEN && !session.plannerOpen) decision?.utterances?.filter {
+            } else { controls.cues.reset(); controls.palmSeconds = 0 }
+            controls.thumbSeen = controls.cues.thumbSeen
+            if (controls.sheet == null && decision?.fireShutter == true && session.state == SessionState.ARMED &&
+                session.spec.isPhoto && session.spec.trigger == Trigger.WHEN_READY) dispatch(Command.Photos(session.spec.count),session,controls,scope)
+            if (controls.sheet == null && !quietTake && !visual && session.spec.guidance == Guidance.SPOKEN) decision?.utterances?.filter {
                 (!perception.thermal.poseOnly || it.priority == Priority.CRITICAL) && !(session.state == SessionState.SETUP && it.findingCode == "SUBJECT_LOST")
             }?.forEach(voice::speak)
             // Say so when a problem the person was told about is fixed, so the guidance doesn't only nag.
@@ -346,35 +324,17 @@ internal fun CameraPanel(controls: CameraControls, session: SessionController, m
                 hadIssue = false
                 controls.say?.invoke(Utterance("That's it. Hold right there.", Priority.GUIDANCE, "PRAISE"))
             }
-            // Pose guide: score the live pose against the outline, nudge, and shoot once it's held.
+            // The pose guide suggests adjustments. Only the selected shutter trigger takes photos.
             val guide = com.rehearsecam.perception.PoseGuide.byId(controls.pose)?.takeIf { session.spec.isPhoto }
-            if (lastGuide != controls.pose || guide == null) poseShot = false
-            lastGuide = controls.pose
-            if (guide == null) { controls.poseMatch = null; poseHeldNs = 0L } else {
-                val match = com.rehearsecam.perception.PoseGuide.match(guide, frame.pose, controls.poseAspect)
-                controls.poseMatch = match
-                if (match == null || match.score < POSE_SHOOT_SCORE - 8) poseShot = false
-                val canShoot = stageNow in listOf(SessionState.SETUP, SessionState.ARMED) && session.spec.trigger == Trigger.MANUAL && !controls.busy && controls.ready &&
-                    !session.plannerOpen && controls.countdown == 0 && controls.sheet == null
-                if (match != null && match.score >= POSE_SHOOT_SCORE && canShoot && !poseShot) {
-                    if (poseHeldNs == 0L) {
-                        poseHeldNs = frame.tNanos
-                        controls.say?.invoke(Utterance("Lovely. Hold it.", Priority.GUIDANCE, "POSE_MATCH"))
-                    } else if (frame.tNanos - poseHeldNs > 900_000_000L) {
-                        poseShot = true; poseHeldNs = 0L
-                        dispatch(Command.Photos(session.spec.count), session, controls, scope)
-                    }
-                } else {
-                    poseHeldNs = 0L
-                    val tip = match?.tip
-                    if (tip != null && canShoot && frame.tNanos - poseTipNs > 6_000_000_000L) {
-                        poseTipNs = frame.tNanos
-                        controls.say?.invoke(Utterance(tip, Priority.GUIDANCE, "POSE_GUIDE"))
-                    }
-                }
+            controls.poseMatch = guide?.let { com.rehearsecam.perception.PoseGuide.match(it, frame.pose, controls.poseAspect) }
+            val tip = controls.poseMatch?.tip
+            if (tip != null && stageNow in listOf(SessionState.SETUP, SessionState.ARMED) &&
+                controls.sheet == null && !controls.busy && frame.tNanos - poseTipNs > 6_000_000_000L) {
+                poseTipNs = frame.tNanos
+                controls.say?.invoke(Utterance(tip, Priority.GUIDANCE, "POSE_GUIDE"))
             }
             decision?.findings?.firstOrNull { it.params["onset"] == "true" && it.severity != Priority.INFO }?.let {
-                if (!quietTake && !session.plannerOpen && (visual || session.spec.guidance == Guidance.SPOKEN)) voice.cue(it.severity == Priority.CRITICAL, visual, !visual)
+                if (!quietTake && (visual || session.spec.guidance == Guidance.SPOKEN)) voice.cue(it.severity == Priority.CRITICAL, visual, !visual)
             }
         }
     }
@@ -397,9 +357,9 @@ internal fun CameraPanel(controls: CameraControls, session: SessionController, m
             (controls.camera?.supervisesVideo != true || thermal.poseOnly) -> "Palm detection paused. Use Stop or a volume button."
         stage == SessionState.ARMED && controls.waiting == VideoStart.THUMB && thermal.poseOnly ->
             "Gesture detection paused. Tap Record now to start."
-        stage == SessionState.ARMED && controls.waiting == VideoStart.THUMB -> "Hold a thumbs-up to start"
+        stage == SessionState.ARMED && controls.waiting == VideoStart.THUMB -> ""
         stage == SessionState.ARMED && controls.waiting == VideoStart.FRAMED -> "Waiting for your subject to stay in frame"
-        session.spec.guidance == Guidance.QUIET || session.plannerOpen -> ""
+        session.spec.guidance == Guidance.QUIET -> ""
         session.regionToMark != null -> "Tap two opposite corners of the ${session.regionToMark}."
         session.spec.tracksObject && stage == SessionState.SETUP && session.regionToMark == null -> when {
             session.spec.objectRegion == null -> "Tap your product to set focus and framing."

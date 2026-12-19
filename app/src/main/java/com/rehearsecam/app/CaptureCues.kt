@@ -12,6 +12,7 @@ internal class CaptureCues {
     private var since = 0L
     private var last = 0L
     private var fired = false
+    val thumbSeen get() = watch == Watch.THUMB && !fired
     var palmSeconds = 0
         private set
 
@@ -31,7 +32,7 @@ internal class CaptureCues {
         }
         val now = frame.tNanos
         // The hand detector targets 5 Hz, but slower devices can miss a sample.
-        val maxGap = if (mode == Watch.THUMB) 650_000_000L else 400_000_000L
+        val maxGap = if (mode == Watch.THUMB) 1_200_000_000L else 400_000_000L
         if (watch != mode || now - last !in 0..maxGap) reset()
         if (mode != Watch.FRAME && !frame.freshHands) return Signal.NONE
         val target = if (mode == Watch.PALM) Gesture.OPEN_PALM else Gesture.THUMB_UP

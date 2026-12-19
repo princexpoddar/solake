@@ -14,7 +14,7 @@ import com.rehearsecam.framing.Profiles
 
 /**
  * Per-frame photo logic for photo shots (travel, product): smart zoom while setting up, the smart shutter once armed
- * (the Victory gesture works in both), and burst ranking afterwards.
+ * and burst ranking afterwards. Camera capture options explicitly choose the shutter trigger.
  */
 class PhotoDirector(
     shot: ShotSpec,
@@ -73,7 +73,7 @@ class PhotoDirector(
 
         val shooting = state == SessionState.SETUP || state == SessionState.ARMED
         val pose = if (shooting) coach?.update(obs, state) else null
-        val d = if (shooting) shutter.update(model, pose?.ok, auto = state == SessionState.ARMED) else null
+        val d = if (shooting) shutter.update(model, pose?.ok, auto = state == SessionState.ARMED, allowGesture = false) else null
         return Out(camera, listOfNotNull(shift, pose?.correction), d?.fire == true, d?.why)
     }
 

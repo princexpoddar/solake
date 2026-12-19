@@ -208,6 +208,15 @@ class ComposeTest {
     }
 
     @Test
+    fun automaticPhotoWaitsForSteadyFramingEvenWithVictoryGesture() {
+        val victory = HandObs(List(21) { Lm(0.5f, 0.5f) }, isLeft = false, gesture = Gesture.VICTORY, gestureScore = 0.9f)
+        val modeler = FrameModeler(Profiles.forShot(shot()))
+        val shutter = SmartShutter()
+        val moving = frames("dance_armsweep").map { it.copy(hands = listOf(victory), sharpness = 0f) }
+        assertTrue(moving.none { shutter.update(modeler.update(it), auto = true, allowGesture = false).fire })
+    }
+
+    @Test
     fun victoryGestureFiresAfter700msEvenBeforeArming() {
         val victory = HandObs(List(21) { Lm(0.5f, 0.5f) }, isLeft = false, gesture = Gesture.VICTORY, gestureScore = 0.9f)
         val fs = frames("dance_armsweep").map { it.copy(hands = listOf(victory)) } // moving: auto would never fire

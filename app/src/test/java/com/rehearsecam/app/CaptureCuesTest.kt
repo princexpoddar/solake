@@ -58,6 +58,20 @@ class CaptureCuesTest {
         assertEquals(START, read(10))
     }
 
+    @Test fun slowThumbDetectionShowsFeedbackAndCannotStartFromACachedOrMissingHand() {
+        fun read(t: Int, sign: Gesture = Gesture.THUMB_UP, fresh: Boolean = true) =
+            cues.update(SessionState.ARMED, VideoStart.THUMB, VideoStop.PALM,
+                frame(t, sign, fresh = fresh), false)
+        assertEquals(NONE, read(0))
+        assertTrue(cues.thumbSeen)
+        assertEquals(NONE, read(8, fresh = false))
+        assertEquals(NONE, read(10, Gesture.NONE))
+        assertFalse(cues.thumbSeen)
+        assertEquals(NONE, read(11))
+        assertEquals(START, read(21))
+        assertFalse(cues.thumbSeen)
+    }
+
     @Test fun realThumbConfidenceTraceStartsOnceAfterAHold() {
         // Scores from the bundled gesture.task on MediaPipe's thumb_up.jpg at 5 Hz.
         val scores = listOf(.744f, .696f, .688f, .688f, .687f, .687f)

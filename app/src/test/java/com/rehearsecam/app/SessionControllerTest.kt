@@ -13,49 +13,25 @@ class SessionControllerTest {
         if (session.state == REHEARSAL && session.plan != null) (0..30).forEach { session.observe(frame(it)) }
         session.advance()
     }
-    @Test fun chatKeepsExplicitChoicesAndDropsStaleModelReplies() = kotlinx.coroutines.runBlocking {
+    @Test fun explicitCaptureChoicesSurviveArmingAndCancel() {
         val session = SessionController(FakeEngine())
         session.openCamera()
-        editShot("Warm product photo",session) { "A cool video" }
-        assertTrue(session.spec.isPhoto)
-        assertEquals("Warm",session.spec.look)
-        assertTrue(session.spec.tracksObject)
-        val earlier = session.spec
-        editShot("make it dramatic",session) {
-            session.changeSpec(session.spec.copy(lockZoom=true))
-            "full body dance video"
-        }
-        assertEquals(earlier.copy(lockZoom=true),session.spec)
-        assertEquals(1,session.conversation.size)
-        editShot("stop",session,null)
-        assertEquals(SETUP,session.state)
-        assertTrue(session.conversation.last().second.contains("What should stay"))
-    }
-
-    @Test fun cancellingOrOverridingAnEditDropsUnansweredQuestions() = kotlinx.coroutines.runBlocking {
-        val session = SessionController(FakeEngine())
-        session.openCamera()
-        editShot("Film my footwork and stop when the song ends",session,null)
-        assertTrue(session.plannerOpen)
-        assertEquals(1,session.questions.size)
-        editShot("after a duration",session,null)
-        editShot("30 seconds",session,null)
-        assertEquals(30,session.spec.stopAfterSeconds)
-        assertEquals(listOf("feet"),session.spec.mustVisible)
-        assertEquals(SETUP,session.state)
-        assertTrue(session.questions.isEmpty())
-        session.undoEdit()
-        assertEquals(VideoStop.MANUAL,session.spec.videoStop)
-        editShot("guide me",session,null)
-        session.showPlanner(false)
-        assertTrue(session.questions.isEmpty())
-        session.showPlanner(true)
-        editShot("change the mood",session) {
-            session.showPlanner(false)
-            "full body dance video"
-        }
-        assertFalse(session.plannerOpen)
-        assertEquals(listOf("feet"),session.spec.mustVisible)
+        session.configure(device)
+        val selected = session.spec.copy(videoStart = VideoStart.THUMB, afterThumbSeconds = 3,
+            videoStop = VideoStop.PALM)
+        session.changeSpec(selected)
+        assertEquals(SETUP, session.state)
+        assertEquals(selected, session.spec)
+        assertTrue(session.armDirect())
+        session.changeSpec(selected.copy(videoStart = VideoStart.TIMER))
+        assertEquals(selected, session.spec)
+        session.disarm()
+        assertEquals(selected, session.spec)
+        session.changeSpec(selected.copy(videoStart = VideoStart.TIMER, delaySeconds = 5,
+            videoStop = VideoStop.TIMED, stopAfterSeconds = 30))
+        assertEquals(VideoStart.TIMER, session.spec.videoStart)
+        assertEquals(5, session.spec.delaySeconds)
+        assertEquals(30, session.spec.stopAfterSeconds)
     }
 
     @Test fun editingTheNextShotKeepsThePreviousTakesExportFraming() {

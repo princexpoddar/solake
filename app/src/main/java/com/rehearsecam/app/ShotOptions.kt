@@ -61,12 +61,6 @@ internal fun ColumnScope.ShotOptionsContent(session: SessionController) {
         }
         if (s.lockExposure) OutlineButton("Resume auto exposure", {session.changeSpec(s.copy(lockExposure=false))},compact=true)
         if (s.isPhoto) {
-            Choice("Shutter", s.trigger.name.lowercase(), Trigger.entries.map { it.name.lowercase() }) {
-                session.changeSpec(s.copy(trigger=if (it == null) Trigger.MANUAL else Trigger.valueOf(it.uppercase())))
-            }
-            Choice("Photos per shot", s.count.toString(), (1..8).map(Int::toString)) {
-                session.changeSpec(s.copy(count=it?.toIntOrNull() ?: 1))
-            }
             val suggested = when {
                 s.tracksObject -> "Original"
                 (session.latest?.luma?.global ?: .5f) < .32f -> "Bright"

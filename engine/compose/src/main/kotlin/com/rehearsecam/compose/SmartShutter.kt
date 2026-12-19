@@ -36,9 +36,9 @@ class SmartShutter(private val th: ShutterThresholds = ShutterThresholds()) {
 
     /**
      * [poseOk] is the pose coach's verdict (null when no template is active). With [auto] false only the gesture
-     * can fire (before the user has armed the shutter).
+     * can fire (before the user has armed the shutter) if [allowGesture] is enabled.
      */
-    fun update(model: FrameModel, poseOk: Boolean? = null, auto: Boolean = true): Decision {
+    fun update(model: FrameModel, poseOk: Boolean? = null, auto: Boolean = true, allowGesture: Boolean = true): Decision {
         val obs = model.obs
         val t = obs.tNanos
         val box = model.envelope
@@ -46,9 +46,9 @@ class SmartShutter(private val th: ShutterThresholds = ShutterThresholds()) {
         prevPose = model.pose; prevT = t
         val failing = conditions(model, poseOk, speed)
 
-        val victory = obs.hands.any { it.gesture == Gesture.VICTORY && it.gestureScore >= th.gestureScore }
+        val victory = allowGesture && obs.hands.any { it.gesture == Gesture.VICTORY && it.gestureScore >= th.gestureScore }
         victorySince = if (victory) victorySince ?: t else null
-        allSince = if (failing.isEmpty()) allSince ?: t else null
+        allSince = if (auto && failing.isEmpty()) allSince ?: t else null
 
         val cooling = lastFire?.let { t - it < th.refractoryMs * 1_000_000L } ?: false
         if (cooling) return Decision(false, failing = failing)

@@ -74,19 +74,24 @@ class DeviceCaptureTest {
         waitFor(20_000) { ui.runOnUiThread { !session.checkingMovement && session.moveCheck.isNotEmpty() } }
     }
 
-    @Test fun plannedThumbStartArmsAndBothFormatsSaveToStudio() {
+    @Test fun selectedThumbStartArmsAndBothFormatsSaveToStudio() {
         action("Studio tools")
         ui.onNode(isToggleable()).performSemanticsAction(SemanticsActions.OnClick)
         action("Back to camera")
-        action("Describe your shot")
-        ui.onNode(hasSetTextAction()).performTextInput("when I show thumb, start after 3 seconds and when palm is shown, stop it")
-        action("Apply")
-        waitFor(10_000) { ui.onAllNodes(hasText("Start 3s after thumbs-up", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        action("Arm thumbs-up start")
+        action("Capture controls")
+        action("Thumbs-up")
+        action("3s after gesture")
+        action("Hold palm")
+        val session = ui.runOnUiThread { androidx.lifecycle.ViewModelProvider(ui.activity)[SessionController::class.java] }
+        assertEquals(com.rehearsecam.contracts.VideoStart.THUMB, ui.runOnUiThread { session.spec.videoStart })
+        assertEquals(3, ui.runOnUiThread { session.spec.afterThumbSeconds })
+        assertEquals(com.rehearsecam.contracts.VideoStop.PALM, ui.runOnUiThread { session.spec.videoStop })
+        action("Done")
+        ui.onNodeWithText("Thumbs-up + 3s · Palm stop").assertExists()
+        action("Wait for thumbs-up")
         ui.onAllNodesWithText("Hold a thumbs-up to start").onFirst().assertExists()
         // The virtual camera has no hands. Use the armed screen's explicit manual override.
         action("Record now")
-        val session = ui.runOnUiThread { androidx.lifecycle.ViewModelProvider(ui.activity)[SessionController::class.java] }
         waitFor(120_000) { ui.runOnUiThread { session.recordedMs >= 1200 } }
         waitFor(45_000) {
             listOf("16:9", "9:16").all { label ->
@@ -265,24 +270,20 @@ class DeviceCaptureTest {
             action("Continue")
             val controller = ui.runOnUiThread { androidx.lifecycle.ViewModelProvider(ui.activity)[SessionController::class.java] }
             waitFor(90_000) { ui.runOnUiThread { controller.latest?.audio?.labels?.isNotEmpty() == true } }
-            action("Settings")
-            ui.onNode(hasSetTextAction()).performTextInput("A cinematic portrait. Keep the waterfall clear.")
-            action("Run")
-            if (ui.runOnUiThread { controller.plannerOpen }) action("Mark waterfall in camera")
+            action("Mark landmark")
             waitFor(30_000) { ui.onAllNodesWithTag("mark-region").fetchSemanticsNodes().isNotEmpty() }
             ui.onNodeWithTag("mark-region").performTouchInput {
                 click(percentOffset(.2f,.2f)); click(percentOffset(.75f,.8f))
             }
-            waitFor(15000) { ui.runOnUiThread { controller.spec.keepClear.containsKey("waterfall") } }
+            waitFor(15000) { ui.runOnUiThread { controller.spec.keepClear.containsKey("background") } }
             val protected = ui.runOnUiThread { controller.spec }
-            assertEquals("cinematic",protected.style)
-            assertFalse(protected.landscape)
-            assertTrue(requireNotNull(protected.keepClear["waterfall"]).x1 > .7f)
+            assertTrue(requireNotNull(protected.keepClear["background"]).x1 > .7f)
             action("2")
-            action("Settings")
-            action("Six photos")
+            action("Capture controls")
+            action("6")
+            action("Done")
+            action("Take photo")
             waitFor(90_000) { ui.runOnUiThread { controller.bestPhotos.size == 3 } }
-            action("Close settings")
             assertEquals(3, ui.runOnUiThread { controller.bestPhotos.size })
             assertEquals(before+6,count())
             val bestUri = ui.runOnUiThread { controller.bestPhotos.first().first.toString() }
@@ -301,14 +302,11 @@ class DeviceCaptureTest {
         val existing = archive.sessions().map { it.id }.toSet()
         val before = media(context)
         try {
-            action("Describe your shot")
-            action("Guide me")
-            action("Waist up")
-            action("After a delay")
-            action("5 seconds")
-            action("After a duration")
-            ui.onNode(hasSetTextAction()).performTextInput("three seconds")
-            action("Apply")
+            action("Capture controls")
+            action("After countdown")
+            action("Start in 5s")
+            action("After duration")
+            action("Record 3s")
             action("Done")
             action("Start video timer")
             action("Cancel timer")
@@ -330,27 +328,25 @@ class DeviceCaptureTest {
         }
     }
 
-    @Test fun unclearBriefAsksOnceAndAllowsSkippingOrDisarming() {
+    @Test fun explicitStartAndStopChoicesCanBeChangedAndDisarmed() {
         val archive = SessionArchive(ui.activity.applicationContext)
         val existing = archive.sessions().map { it.id }.toSet()
+        val session = ui.runOnUiThread { androidx.lifecycle.ViewModelProvider(ui.activity)[SessionController::class.java] }
         try {
-            action("Describe your shot")
-            ui.onNode(hasSetTextAction()).performTextInput("Film my footwork and stop when the song ends")
-            action("Apply")
-            ui.onNode(hasText("When should recording stop?",substring = true)).assertExists()
-            action("Skip")
-            action("When to start")
+            action("Capture controls")
             action("When framed")
+            action("Hold palm")
             action("Done")
             action("Wait for framing")
+            waitFor(10_000) { ui.runOnUiThread { session.state == com.rehearsecam.contracts.SessionState.ARMED } }
             action("Cancel")
-            action("Describe your shot")
-            action("When to stop")
-            action("Hold palm 3s")
-            ui.onNode(hasText("Hold palm 3s to stop",substring = true)).assertExists()
-            action("Undo")
-            ui.onNode(hasText("Stop with button",substring = true)).assertExists()
+            action("Capture controls")
+            action("On tap")
+            action("Stop manually")
             action("Done")
+            assertEquals(com.rehearsecam.contracts.VideoStart.MANUAL, ui.runOnUiThread { session.spec.videoStart })
+            assertEquals(com.rehearsecam.contracts.VideoStop.MANUAL, ui.runOnUiThread { session.spec.videoStop })
+            ui.onNodeWithContentDescription("Record video").assertExists()
             resetSession()
         } finally {
             archive.sessions().filter { it.id !in existing }.forEach { archive.delete(it.id) }
@@ -363,9 +359,16 @@ class DeviceCaptureTest {
         val archive = SessionArchive(context)
         val session = ui.runOnUiThread { androidx.lifecycle.ViewModelProvider(ui.activity)[SessionController::class.java] }
         try {
-            action("Describe your shot")
-            ui.onNode(hasSetTextAction()).performTextInput("A warm product photo on a timer")
-            action("Apply")
+            action("Photo")
+            action("Settings")
+            val look = hasText("Look · try", substring = true) and hasClickAction()
+            waitFor(20_000) { ui.onAllNodes(look).fetchSemanticsNodes().isNotEmpty() }
+            ui.onAllNodes(look).onLast().performSemanticsAction(SemanticsActions.OnClick)
+            action("Warm")
+            action("Close settings")
+            action("Capture controls")
+            action("After countdown")
+            action("Start in 3s")
             action("Done")
             action("Start photo timer")
             action("Cancel timer")
@@ -384,15 +387,17 @@ class DeviceCaptureTest {
         } finally { archive.close() }
     }
 
-    @Test fun productBriefSavesPhotoAndAllowsAnImmediateVideo() {
+    @Test fun productControlsSavePhotoAndAllowAnImmediateVideo() {
         val context = ui.activity.applicationContext
         val archive = SessionArchive(context)
         val existing = archive.sessions().map { it.id }.toSet()
         try {
-            action("Describe your shot")
-            ui.onNode(hasSetTextAction()).performTextInput("An original landscape product photo of my watch on a table")
-            action("Apply")
-            action("Done")
+            action("Photo")
+            action("Tabletop")
+            action("Settings")
+            action("Orientation")
+            action("Landscape")
+            action("Close settings")
             waitFor(60000) { ui.onAllNodesWithContentDescription("Take photo").fetchSemanticsNodes().isNotEmpty() }
             action("Select product")
             ui.onNodeWithTag("mark-region").performTouchInput {

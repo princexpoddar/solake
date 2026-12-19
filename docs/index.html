@@ -307,7 +307,7 @@
     <div class="wrap">
       <div class="eyebrow">Architecture</div>
       <h2>How the phone makes decisions</h2>
-      <p class="sub">Vision models track the performer. Kotlin rules handle framing and alerts. An optional local language model interprets open-ended requests. The app checks each proposed action against the current session and device.</p>
+      <p class="sub">Vision models track the performer. Kotlin rules handle framing and alerts. Capture controls set the start and stop triggers. An optional local language model summarizes the recorded take.</p>
       <div class="arch">
         <div class="card">
           <div class="eyebrow">Pose tracking · target 15–30 Hz</div>
@@ -317,8 +317,8 @@
         </div>
         <div class="card">
           <div class="eyebrow">Slow loop · event-driven</div>
-          <h3>Voice → Grammar → LLM director</h3>
-          <p>Short English and Hindi commands work locally. With Gemma installed, the director can interpret requests such as “keep the waterfall visible”. You can also mark the area in the preview.</p>
+          <h3>Offline voice commands</h3>
+          <p>Short English and Hindi commands work locally. Select capture timing directly and mark a landmark in the preview to help keep it visible.</p>
           <div class="flow"><span>Speech</span><i>→</i><span>Grammar</span><i>→</i><span>LLM</span><i>→</i><span>Tool calls</span></div>
         </div>
       </div>

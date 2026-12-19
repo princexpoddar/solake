@@ -1,13 +1,7 @@
 package com.rehearsecam.app
 
-import androidx.compose.material.icons.outlined.*
-import android.view.KeyEvent
-import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.Row
-import com.rehearsecam.app.ui.*
 import com.rehearsecam.contracts.*
 import com.rehearsecam.contracts.SessionState.*
 import com.rehearsecam.voice.OnDeviceInput
@@ -36,14 +30,14 @@ internal fun dispatch(command: Command, session: SessionController, controls: Ca
             val shoot = { dispatch(Command.Photos(session.spec.count),session,controls,scope) }
             if (session.state == ARMED) shoot()
             else if (session.state == SETUP) {
-                session.showPlanner(false)
                 when (session.spec.trigger) {
                     Trigger.MANUAL -> shoot()
                     Trigger.TIMER -> controls.photoTimer(session.spec.delaySeconds, shoot)
                     Trigger.WHEN_READY -> session.armDirect()
                 }
             }
-        } else controls.beginVideo(session, fromVoice = true)
+        } else if (session.state == ARMED && controls.waiting != null) controls.start(session)
+        else controls.beginVideo(session)
         Command.Stop -> if (session.state == CAPTURE) controls.stop()
             else if (session.state == ARMED) controls.cancelStart(session)
         Command.Again -> if (session.state == REVIEW) session.advance()
@@ -63,7 +57,7 @@ internal fun dispatch(command: Command, session: SessionController, controls: Ca
 }
 
 @Composable
-internal fun InputPanel(controls: CameraControls, language: Lang, stage: SessionState, submit: (String) -> Unit, heard: (String) -> Unit, planning: Boolean = false, ui: Boolean = true) {
+internal fun InputPanel(controls: CameraControls, language: Lang, stage: SessionState, submit: (String) -> Unit, heard: (String) -> Unit) {
     val context = LocalContext.current
     val latest by rememberUpdatedState(submit)
     val latestHeard by rememberUpdatedState(heard)
@@ -103,7 +97,7 @@ internal fun InputPanel(controls: CameraControls, language: Lang, stage: Session
         }
         onDispose { activity?.talkKey = null; controls.listening = false; input.pause() }
     }
-    val active = handsFree && canListen && !planning
+    val active = handsFree && canListen
     val device = controls.camera
     DisposableEffect(input, active, language, stage, device) {
         val stream = if (active && stage == CAPTURE && device != null) com.rehearsecam.voice.RecordingSpeech() else null
@@ -115,46 +109,9 @@ internal fun InputPanel(controls: CameraControls, language: Lang, stage: Session
         controls.handsFree = voiceState == VoiceState.PREPARING || voiceState == VoiceState.LISTENING
         onDispose { controls.handsFree = false }
     }
-    var show by remember { mutableStateOf(false) }
-    DisposableEffect(planning, micGranted, canListen, locale) {
-        controls.dictate = if (!planning) null else ({
-            if (!micGranted) requestMic.launch(android.Manifest.permission.RECORD_AUDIO)
-            else if (canListen) {
-                controls.listening = !controls.listening
-                if (controls.listening) input.start(locale) else input.release()
-            }
-        })
-        onDispose {
-            controls.dictate = null
-            if (planning && controls.listening) { controls.listening = false; input.pause() }
-        }
-    }
-    if (planning || !ui) return
-    if (!show && voiceState == VoiceState.PREPARING)
-        Caption("Preparing offline voice…", color = Tokens.mutedFg)
-    Disclosure("Voice and text commands", show, { show = !show }, icon = androidx.compose.material.icons.Icons.Outlined.KeyboardVoice) {
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text("Hands-free voice", androidx.compose.ui.Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Tokens.fg)
-            BrandSwitch(handsFree) { controls.handsFreeOn = it; preferences.edit().putBoolean("hands-free", it).apply() }
-        }
-        Caption(when {
-            !micGranted -> "Allow microphone access to use English or Hindi voice commands."
-            voiceState == VoiceState.FAILED -> "Voice unavailable. Toggle hands-free voice to retry."
-            voiceState == VoiceState.PREPARING -> "Preparing offline voice…"
-            controls.listening -> "Listening. Release the button to finish."
-            active && voiceState == VoiceState.LISTENING -> "Listening for commands. Say \"rehearse\", \"check\", \"start\" or \"take three photos\". " +
-                "Say stop recording to finish a take."
-            handsFree && stage == CAPTURE -> "Say stop recording or press a volume button."
-            else -> "Hold a volume or headset button to speak. Try \"rehearse\", \"start\" or \"take three photos\"."
-        }, color = if (controls.listening || active) Tokens.brand else Tokens.mutedFg)
-        if (!micGranted) OutlineButton("Allow microphone", { requestMic.launch(android.Manifest.permission.RECORD_AUDIO) }, compact = true)
-        var command by remember { mutableStateOf("") }
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(command, { command = it }, androidx.compose.ui.Modifier.weight(1f),
-                placeholder = { Text("Type a command") }, singleLine = true,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(Tokens.radiusXl), colors = fieldColors())
-            OutlineButton("Run command", { latest(command); command = "" }, enabled = command.isNotBlank(), compact = true)
-        }
+    SideEffect { controls.micGranted = micGranted }
+    DisposableEffect(requestMic) {
+        controls.requestMic = { requestMic.launch(android.Manifest.permission.RECORD_AUDIO) }
+        onDispose { controls.requestMic = null }
     }
 }

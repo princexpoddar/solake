@@ -276,6 +276,7 @@ class DeviceCamera(private val context: Context, private val owner: LifecycleOwn
     }
 
     val applicationContext get() = context.applicationContext
+    fun supportsFps(fps: Int) = ::camera.isInitialized && camera.cameraInfo.supportedFrameRateRanges.any { it.contains(fps) }
     val supportsBoost get() = ::camera.isInitialized && camera.cameraInfo.isLowLightBoostSupported
     val supervisesVideo get() = ::video.isInitialized && video in bound && bound.any { it is ImageAnalysis }
 
