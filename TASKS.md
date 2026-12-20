@@ -1,6 +1,6 @@
 # Solake: two-person parallel task split
 
-Section numbers below refer to the [original development plan](notes/original-design.pdf) (v2.0). See the [Solake brief](docs/Solake-Brief.pdf) for the current hackathon submission.
+Section numbers below refer to the [original development plan](notes/original-design.pdf) (v2.0). See the [project write-up](docs/Solake-Writeup.pdf) and [pitch deck](docs/Solake-Pitch.pdf) for Round 2.
 
 The work is split into two **tracks** that never edit the same files:
 

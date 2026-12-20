@@ -1,0 +1,30 @@
+Solake  /  Team video
+Prabal Poddar and Mithul Nama
+iQOO Builders Cup  /  Productivity
+
+Both founders appear and speak in their own recordings. The opening recreates a missed take using a real phone playback, a time-lapse effect and a staged notification. The camera guide and review graphics illustrate the app’s behavior. The Gateway of India example combines two live-action clips.
+
+MediaPipe tracked the dancer in the studio footage. The framing, review and class examples use animated guides and synchronized crops edited for this film. The phone settings and pottery Studio edit come from Solake’s Android demo. The dance school pilot and pricing plans are proposals.
+
+Edited in Remotion and FFmpeg. Original instrumental score, interface sounds and audio mix. Typeface set in Manrope.
+
+Live-action footage under the Pexels licence
+https://www.pexels.com/license/
+
+Studio ballet  /  Anastasia Shuraeva
+https://www.pexels.com/video/a-ballerina-dancing-in-the-studio-8935483/
+
+Traveller  /  Mikhail Nilov
+https://www.pexels.com/video/a-man-walking-at-the-park-8296087/
+
+Gateway of India  /  Yash Kanbargi
+https://www.pexels.com/video/gate-way-of-india-28002608/
+
+Pottery workshop  /  Yan Krukau
+https://www.pexels.com/video/man-using-a-pottery-wheel-to-shape-a-clay-6610711/
+https://www.pexels.com/video/making-a-ceramic-vase-6610552/
+
+Signing  /  Tima Miroshnichenko
+https://www.pexels.com/video/a-woman-doing-sign-language-5907339/
+
+Appearance in this demonstration does not imply endorsement.

@@ -6,15 +6,17 @@
 
 **An offline Android camera for people who film themselves.**
 
-iQOO Builders Cup · India Edition · **Productivity**
+iQOO Builders Cup · India Edition · **Productivity** · Round 2
 
-[Project write-up](docs/Solake-Writeup.pdf) · [Pitch PDF](docs/Solake-Pitch.pdf) · [Latest APK release](https://github.com/princexpoddar/solake/releases/latest)
+[Project write-up](docs/Solake-Writeup.pdf) · [Pitch PDF](docs/Solake-Pitch.pdf) · [Download PowerPoint](https://princexpoddar.github.io/solake/Solake-Pitch.pptx?v=round2) · [Latest APK release](https://github.com/princexpoddar/solake/releases/latest)
 
 </div>
 
 [![Play the Solake demo with English captions, 1 minute 56 seconds](docs/screenshots/pitch-poster.jpg)](https://princexpoddar.github.io/solake/demo_vid.html)
 
-[**Watch the demo · 1:56**](https://princexpoddar.github.io/solake/demo_vid.html) · [**Meet the team**](https://princexpoddar.github.io/solake/team_vid.html) · [Try Solake in your browser](https://princexpoddar.github.io/solake/#playground) · [Download the video](https://princexpoddar.github.io/solake/solake-demo.mp4) · [Film credits](docs/film-credits.txt)
+[**Watch the demo · 1:56**](https://princexpoddar.github.io/solake/demo_vid.html) · [**Meet the team · 1:40**](https://princexpoddar.github.io/solake/team_vid.html) · [Try Solake in your browser](https://princexpoddar.github.io/solake/#playground)
+
+[Download demo](https://princexpoddar.github.io/solake/solake-demo.mp4?v=hampi) · [Download team video](https://princexpoddar.github.io/solake/team_vid.mp4?v=3) · [Demo credits](docs/film-credits.txt) · [Team video credits](docs/team-credits.txt)
 
 ## Will the jump fit?
 
@@ -94,9 +96,13 @@ Four scripted movements deliberately stress the frame edges. The simulator repea
 
 The first eight frames missed the side step. The planner without limb estimates missed the jump. Both versions that estimated missing limbs from a full rehearsal passed these four simulations. [See the benchmark](engine/harness/src/main/kotlin/com/rehearsecam/harness/eval/Ablation.kt).
 
-**First users.** We’d pilot Solake with a dance class and count how many clips the teacher returns for framing. Solo recording would be free. A paid studio plan could let teachers share a checklist that students run before submitting.
+**Android export test.** A 29.2-second dance clip produced four Creator Pack files and a separate footwork close-up. Review flagged both feet outside the landscape crop from 00:04 to 00:09. Tapping the warning takes the dancer straight to that interval.
 
-**Pilot plan.** Compare time to a usable take, retakes and missed framing errors against the stock camera across 40 sessions. Include rehearsal time and track battery, heat and sustained pose rate.
+## Proposed pilot and pricing
+
+A dance school can share the full lesson with students and post a Reel from the same recording. We plan to measure retakes, editing minutes per class and willingness to pay across 40 sessions.
+
+Photos, video and basic framing would stay free. A monthly Pro plan would include Creator Packs, footwork close-ups and Studio edits. Processing on the phone avoids cloud rendering costs per video.
 
 ## Build and run
 
@@ -128,7 +134,7 @@ The JVM and Android debug unit suites cover camera, speech and framing behavior,
 | Code | Responsibility |
 |---|---|
 | [app](app) · [camera](camera) | Jetpack Compose, Hilt, CameraX and device capabilities |
-| [perception](perception) · [voice](voice) | MediaPipe Tasks, YAMNet, motion sensors, gesture holds and Android speech |
+| [perception](perception) · [voice](voice) | MediaPipe Tasks, YAMNet, motion sensors, gesture holds and offline speech recognition with Vosk |
 | [contracts](contracts) · [engine](engine) | Observations and decisions, geometry, framing, rehearsal, photo selection, grammar, review and crop paths |
 | [director](director) | Optional Google Gemma 4 E2B via LiteRT-LM for take-review summaries |
 | [data](data) · [export](export) | Local session archive, take logs and Media3 video export |
