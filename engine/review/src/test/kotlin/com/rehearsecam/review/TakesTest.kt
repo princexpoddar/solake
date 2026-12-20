@@ -47,6 +47,17 @@ class TakesTest {
     }
 
     @Test
+    fun steppingForwardMidTakeDoesNotEndIt() {
+        // A dancer comes 30 % closer for a second, then steps back and carries on.
+        val take = frames("clean").mapIndexed { i, f ->
+            if (i !in 30..45) f else f.copy(pose = f.pose?.map { it.copy(x = .5f + (it.x - .5f) * 1.3f, y = .5f + (it.y - .5f) * 1.3f) })
+        }
+        val t = AutoTrim().trim(take)
+        assertEquals("end", t.outReason)
+        assertEquals(6000L, t.outMs)
+    }
+
+    @Test
     fun theReviewCoversOnlyTheTrimmedTake() {
         val r = Reviewer(dance).review(frames("walk_in_out"))
         assertEquals(1500.0, r.inMs.toDouble(), 140.0)

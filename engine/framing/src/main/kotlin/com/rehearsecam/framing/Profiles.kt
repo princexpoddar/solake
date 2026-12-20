@@ -61,6 +61,8 @@ object BodyParts {
 
     val FULL_BODY = (0..32).toSet()
     val HEAD_TO_WAIST = (0..24).toSet()
+    /** Everything a signer uses. The hips are left out: nobody should be told a leg is missing while signing. */
+    val SIGNING = (0..22).toSet()
     val FACE = HEAD
     val SHOULDERS = setOf(11, 12)
     val HANDS = LEFT_HAND + RIGHT_HAND
@@ -91,7 +93,7 @@ object Profiles {
             landscape = true, frontCamera = false, preferredFps = 60, speechExpected = false, meter = MeterTarget.FACE,
         )
         Profile.SIGN -> ProfileSpec(
-            profile, BodyParts.HEAD_TO_WAIST, needsHandDetail = true,
+            profile, BodyParts.SIGNING, needsHandDetail = true,
             margins = Margins.uniform(0.15f), alertPolicy = AlertPolicy.VISUAL_HAPTIC,
             landscape = false, frontCamera = true, preferredFps = 30, speechExpected = false, meter = MeterTarget.FACE_AND_HANDS,
         )

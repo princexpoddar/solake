@@ -22,7 +22,7 @@ class ProfilesTest {
     fun table4RequiredSetsAndMargins() {
         assertEquals((0..32).toSet(), Profiles.of(Profile.DANCE).required)
         assertEquals(NormRect(0.08f, 0.06f, 0.92f, 0.94f), Profiles.of(Profile.DANCE).margins.safeRegion())
-        assertEquals((0..24).toSet(), Profiles.of(Profile.SIGN).required)
+        assertEquals((0..22).toSet(), Profiles.of(Profile.SIGN).required)
         assertTrue(Profiles.of(Profile.SIGN).needsHandDetail)
         assertTrue(Profiles.of(Profile.SIGN).frontCamera)
         assertEquals(AlertPolicy.VISUAL_HAPTIC, Profiles.of(Profile.SIGN).alertPolicy)

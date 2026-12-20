@@ -85,7 +85,7 @@ class Reviewer(
 
         val issues = mergeIssues(events, frameNs)
         val orientation = recording.firstOrNull()?.recordedLandscape ?: shot.landscape
-        val failures = preset?.let { presetFailures(it, scores, durationMs, orientation) } ?: emptyList()
+        val failures = preset?.let { presetFailures(it, scores, durationMs, orientation) } ?: customFailures(scores, issues)
         val presetPassed = preset?.let { failures.isEmpty() }
         val graded = issues.map { if (it.severity != Priority.CRITICAL && failures.isNotEmpty() && it.code in FAILING_CODES) it.copy(severity = Priority.CRITICAL) else it }
 
@@ -103,6 +103,15 @@ class Reviewer(
         if (p.minAudioOk != null && scores[Checks.AUDIO]?.let { it < p.minAudioOk } == true) out += Checks.AUDIO
         return out
     }
+
+    /**
+     * A shot without a preset still fails when the subject or a required body part was out of frame for more than a
+     * tenth of the take. An issue must back it up, so the recommendation can say what went wrong and when.
+     */
+    private fun customFailures(scores: Map<String, Float>, issues: List<Issue>): List<String> =
+        if ((scores[Checks.REQUIRED] ?: 1f) < CUSTOM_MIN_REQUIRED &&
+            issues.any { it.code == FindingCodes.LIMB_OUT || it.code == FindingCodes.SUBJECT_LOST }) listOf(Checks.REQUIRED)
+        else emptyList()
 
     /**
      * Merges per-frame findings into intervals per (code, part, label). A finding is reported only after its
@@ -160,9 +169,9 @@ class Reviewer(
         val single = preset?.singleTake ?: true
         return when {
             failures.isEmpty() && serious.isEmpty() -> Rec.Good
-            single && failures.isNotEmpty() -> Rec.Retake(serious.maxByOrNull { it.endMs - it.startMs }, failures)
+            single && (failures.isNotEmpty() || serious.any { it.severity == Priority.CRITICAL }) -> Rec.Retake(serious.maxByOrNull { it.endMs - it.startMs }, failures)
             !single -> Rec.Replace(serious.ifEmpty { issues })
-            else -> Rec.Good // single take, preset passed, only minor issues
+            else -> Rec.Good // single take, preset passed, or nothing required was lost; only minor issues
         }
     }
 
@@ -201,6 +210,8 @@ class Reviewer(
     private fun clock(ms: Long): String = String.format(Locale.ROOT, "%d:%02d", ms / 60_000, (ms / 1000) % 60)
 
     private companion object {
+        /** Without a preset, the least fraction of the take that must keep every required point in frame. */
+        const val CUSTOM_MIN_REQUIRED = 0.90f
         val FEET = listOf(27, 28, 29, 30, 31, 32)
         /** Issue codes that can fail a framing preset. */
         val FAILING_CODES = setOf(FindingCodes.LIMB_OUT, FindingCodes.SUBJECT_LOST, FindingCodes.AUDIO_SILENCE, FindingCodes.AUDIO_CLIPPING)

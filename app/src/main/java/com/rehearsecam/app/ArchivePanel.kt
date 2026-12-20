@@ -53,7 +53,7 @@ internal fun ArchivePanel(storage: ArchiveQueue, rank: (List<com.rehearsecam.con
                         }
                         Caption("Score ${(take.takeScore * 100).toInt()}%")
                     }
-                    if (take.id in logs) GhostButton("Export take log", {
+                    if (take.id in logs) GhostButton("Export log", {
                         selected = take.id
                         save.launch("take-${take.id}.jsonl")
                     })

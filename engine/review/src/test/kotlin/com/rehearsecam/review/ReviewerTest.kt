@@ -45,6 +45,24 @@ class ReviewerTest {
     }
 
     @Test
+    fun customShotIsNotCalledGoodWhenTheSubjectWasCutOff() {
+        val custom = shot(Profile.DANCE).copy(customReview = true)
+        val r = Reviewer(custom).review(frames("hand_out"))
+        assertNull(r.presetPassed)
+        assertEquals("Full retake recommended: left hand out of frame for 2.0 s at 0:03.", r.recommendation)
+        assertTrue(Reviewer(custom).review(frames("subject_lost")).recommendation.startsWith("Full retake recommended"))
+        assertTrue(Reviewer(custom).review(frames("phone_bump")).recommendation.startsWith("Full retake recommended"))
+        assertEquals("Looks good. No retake needed.", Reviewer(custom).review(frames("clean")).recommendation)
+    }
+
+    @Test
+    fun customFullBodyTakeWithNobodyInItNeedsARetake() {
+        val scene = frames("clean").map { it.copy(pose = null, face = null, hands = emptyList()) }
+        val r = Reviewer(shot(Profile.DANCE).copy(customReview = true)).review(scene)
+        assertEquals("Full retake recommended: you left the frame for 6.0 s at 0:00.", r.recommendation)
+    }
+
+    @Test
     fun subjectLostIsACriticalIssue() {
         val r = Reviewer(shot(Profile.DANCE)).review(frames("subject_lost"))
         val lost = r.issues.single { it.code == FindingCodes.SUBJECT_LOST }

@@ -353,13 +353,15 @@ internal fun CameraPanel(controls: CameraControls, session: SessionController, m
     val portrait = configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
     val fill = !session.spec.tracksObject && observation?.let { it.frontCamera && (it.luma.face ?: it.luma.global) < .42f } == true
     val sign = session.profile == Profile.SIGN
-    val arrow = if (!sign) "" else when (session.decision?.findings?.firstOrNull { it.code == "LIMB_OUT" }?.params?.get("side")) {
+    // Kept with the prompt it belongs to: the findings move on faster than the words on screen.
+    val arrow = remember(session.prompt, sign) { if (!sign) "" else when (session.decision?.findings?.filter { it.code == "LIMB_OUT" }
+        ?.let { out -> out.firstOrNull { it.params["part"]?.replace('_', ' ')?.let(session.prompt::contains) == true } ?: out.firstOrNull() }?.params?.get("side")) {
         "top" -> "↓"
         "bottom" -> "↑"
         "left" -> if (observation?.frontCamera == true) "→" else "←"
         "right" -> if (observation?.frontCamera == true) "←" else "→"
         else -> ""
-    }
+    } }
     val guidance = listOf(arrow, session.prompt.ifBlank { if (sign) controls.message else "" }).filter { it.isNotBlank() }.joinToString(" ")
     val caption = when {
         stage == SessionState.CAPTURE && controls.palmSeconds > 0 ->

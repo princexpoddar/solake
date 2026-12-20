@@ -77,12 +77,11 @@ class AutoTrim(private val th: TrimThresholds = TrimThresholds()) {
         val typical = torso.subList(from, take.size).filterNotNull().let { if (it.isEmpty()) null else quantile(it, 0.5) }
         var approachAt: Int? = null
         if (typical != null) {
-            val grown = (from until take.size).firstOrNull { i -> torso[i]?.let { it > typical * th.approachGrowth } == true }
-            if (grown != null) {
-                var j = grown
-                while (j > from && torso[j - 1]?.let { it > typical * th.approachStart } == true) j--
-                approachAt = j
-            }
+            // Walking to the phone ends the take, so the subject never returns to typical size. A dancer who stretches
+            // or steps forward does, and everything after that still belongs to the take.
+            val back = (from until take.size).lastOrNull { i -> torso[i]?.let { it <= typical * th.approachStart } == true } ?: (from - 1)
+            val grown = (back + 1 until take.size).any { i -> torso[i]?.let { it > typical * th.approachGrowth } == true }
+            if (grown) approachAt = (back + 1 until take.size).first { torso[it] != null }
         }
         val (outIdx, outReason) = listOfNotNull(approachAt?.let { it to "walked to the phone" }, leftAt?.let { it to "left the frame" })
             .minByOrNull { it.first } ?: (null to "end")
