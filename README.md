@@ -12,9 +12,9 @@ iQOO Builders Cup · India Edition · **Productivity**
 
 </div>
 
-[![Play the Solake demo with English captions, 1 minute 56 seconds](docs/screenshots/pitch-poster.jpg)](https://princexpoddar.github.io/solake/watch.html)
+[![Play the Solake demo with English captions, 1 minute 56 seconds](docs/screenshots/pitch-poster.jpg)](https://princexpoddar.github.io/solake/demo_vid.html)
 
-[**Watch the demo · 1:56**](https://princexpoddar.github.io/solake/watch.html) · [Try Solake in your browser](https://princexpoddar.github.io/solake/#playground) · [Download the video](https://princexpoddar.github.io/solake/solake-demo.mp4) · [Film credits](docs/film-credits.txt)
+[**Watch the demo · 1:56**](https://princexpoddar.github.io/solake/demo_vid.html) · [**Meet the team**](https://princexpoddar.github.io/solake/team_vid.html) · [Try Solake in your browser](https://princexpoddar.github.io/solake/#playground) · [Download the video](https://princexpoddar.github.io/solake/solake-demo.mp4) · [Film credits](docs/film-credits.txt)
 
 ## Will the jump fit?
 

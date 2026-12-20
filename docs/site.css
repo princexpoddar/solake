@@ -890,6 +890,14 @@ footer span,
   margin-top: 28px;
   gap: 24px;
 }
+#team video {
+  display: block;
+  width: min(100%, 330px);
+  aspect-ratio: 9 / 16;
+  margin: 0 auto;
+  border-radius: 18px;
+  background: #000;
+}
 .proof {
   background: var(--card);
   border: 1px solid var(--border);
