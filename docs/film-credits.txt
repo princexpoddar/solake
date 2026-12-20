@@ -1,0 +1,43 @@
+Solake
+Film it yourself. Get the shot.
+Prabal Poddar and Mithul Nama
+iQOO Builders Cup / India Edition / Productivity
+
+About the demonstration
+
+The coastal scenes follow one traveller across three live-action takes. The Travel mode example uses one uninterrupted shot in Hampi, Karnataka. A tight timer crop leaves the traveller entirely below the photo. The wider framing includes both the traveller and the temple tower. The red crop border, landmark selection and framing checks are demonstration graphics. Both travellers appear in the places where they were filmed.
+
+The opening uses two crops of the same footage. Zoom, the reference guide, landmark marking, review warning, microphone display and camera cues are illustrated replays. The movement overlay uses MediaPipe landmarks measured from the hiker’s footage. The film includes Android setup screens and exports made by a Solake test build from prerecorded footage. These include the travel pack, footwork close-up, pottery edit and ranked burst. Free and Pro are proposed plans.
+
+Production
+
+Edited in Remotion and FFmpeg. Manrope type. Original electronic score. Narration and example camera prompts synthesised with Kokoro. The Sign mode voiceover explains the feature. The quoted text is the meaning supplied with the source footage.
+Interface effects from Remotion
+https://remotion.media/
+
+Live-action sources under the Pexels licence
+https://www.pexels.com/license/
+
+Coastal walk and lookout  /  Kampus Production
+https://www.pexels.com/video/man-wearing-backpack-walking-5945837/
+https://www.pexels.com/video/man-spreading-his-arms-5946143/
+https://www.pexels.com/video/man-spreading-his-arms-5946127/
+
+Temple tower in Hampi, Karnataka  /  Naveen G
+https://www.pexels.com/video/woman-running-away-while-holding-her-dress-4417865/
+
+Teacher  /  Pexels
+https://www.pexels.com/video/a-woman-talking-to-the-camera-8135875/
+
+Studio dance  /  Antoni Shkraba
+https://www.pexels.com/video/man-wearing-hoodie-dancing-7571378/
+
+Pottery workshop  /  Yan Krukau
+https://www.pexels.com/video/man-using-a-pottery-wheel-to-create-a-clay-vase-6610712/
+https://www.pexels.com/video/man-using-a-pottery-wheel-to-shape-a-clay-6610711/
+https://www.pexels.com/video/making-a-ceramic-vase-6610552/
+
+Signing  /  Tima Miroshnichenko
+https://www.pexels.com/video/a-woman-doing-sign-language-5907339/
+
+People appearing in these examples do not endorse Solake.

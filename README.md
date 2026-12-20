@@ -4,7 +4,7 @@
 
 # Solake
 
-**An offline Android camera that watches you rehearse before you record.**
+**An offline Android camera for people who film themselves.**
 
 iQOO Builders Cup · India Edition · **Productivity**
 
@@ -12,10 +12,11 @@ iQOO Builders Cup · India Edition · **Productivity**
 
 </div>
 
+[![Play the Solake demo with English captions, 1 minute 56 seconds](docs/screenshots/pitch-poster.jpg)](https://princexpoddar.github.io/solake/watch.html)
+
+[**Watch the demo · 1:56**](https://princexpoddar.github.io/solake/watch.html) · [Try Solake in your browser](https://princexpoddar.github.io/solake/#playground) · [Download the video](https://princexpoddar.github.io/solake/solake-demo.mp4) · [Film credits](docs/film-credits.txt)
+
 ## Will the jump fit?
-
-https://github.com/user-attachments/assets/03209c80-1165-4941-a58c-63e009111c58
-
 
 You prop up your phone to film an audition. You can see your feet and the space above your head. Halfway through the routine, your hands clear the top of the frame. You find out three minutes later, on playback.
 
