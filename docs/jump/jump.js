@@ -242,11 +242,9 @@
     failed = true;
     stop();
     document.querySelectorAll("#jump button, #jump input").forEach(control => control.disabled = true);
-    el("result").textContent = "This clip could not load. You can still watch the full demo below.";
+    el("result").textContent = "This clip could not load. You can still watch the full demo at the top.";
   };
   poster.onload = render;
   poster.src = "jump/first.jpg";
-  document.getElementById("jump").hidden = false;
-  document.getElementById("try-jump").hidden = false;
   controls();
 })();

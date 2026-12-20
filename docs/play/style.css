@@ -1,0 +1,633 @@
+#playground .section-head {
+  margin-bottom: 26px;
+}
+#playground .note {
+  gap: 7px;
+  font-size: 14px;
+}
+#playground .note .icon {
+  width: 16px;
+}
+.modes {
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 19px;
+}
+.modes a {
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 20px;
+  font-weight: 750;
+  font-size: 15px;
+  line-height: 1.15;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  background: var(--card);
+  letter-spacing: -0.025em;
+}
+.modes a:hover {
+  background: var(--brand-soft);
+  text-decoration: none;
+}
+.modes a[aria-current="true"] {
+  background: var(--fg);
+  color: var(--inverse);
+  border-color: var(--fg);
+}
+.modes a[aria-current="true"] .icon {
+  color: var(--brand);
+}
+#sim,
+.jump-card {
+  background: var(--card);
+  padding: clamp(18px, 2.3vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+}
+#sim p,
+.jump-intro {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.workhead,
+.scoreline,
+.row-actions,
+.game-note,
+#playbar,
+#transport,
+.sliders label,
+.gates,
+.gates li,
+#flags button,
+.crops,
+.modes a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.workhead,
+.scoreline,
+.game-note,
+.row-actions,
+#playbar {
+  justify-content: space-between;
+}
+.workhead {
+  margin-bottom: 21px;
+  align-items: flex-start;
+}
+#instructions,
+.jump-intro {
+  margin-top: 7px;
+}
+#sound {
+  background: var(--bg);
+  padding: 0 15px;
+  height: 42px;
+  border-radius: 25px;
+  border: 1px solid var(--border);
+  font-weight: 700;
+}
+#sound[aria-pressed="true"] {
+  background: var(--brand-soft);
+  color: var(--accent);
+}
+#disclosure,
+.jump-card small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 17px;
+}
+.console {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(300px, 1fr);
+  gap: clamp(16px, 2vw, 34px);
+}
+#stage {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 1080/608;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #9ccbd0;
+}
+#stage:active {
+  cursor: grabbing;
+}
+#stage.frozen {
+  touch-action: pan-y;
+  cursor: default;
+}
+#stage svg {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#stage:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+#stage.flash:after {
+  animation: flash 0.38s ease-out;
+}
+@keyframes flash {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+#overlay {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 1px 3px #21120494);
+}
+#target {
+  filter: drop-shadow(0 1px 3px #21120477);
+}
+#label,
+#feedback {
+  position: absolute;
+  top: 5%;
+  left: 3.5%;
+  font-size: clamp(12px, 1.1vw, 15px);
+  font-weight: 700;
+  background: #191e20e3;
+  color: white;
+  padding: 6px 13px;
+  border-radius: 99px;
+}
+#feedback {
+  left: auto;
+  right: 3.5%;
+  background: #9a2c17;
+}
+#feedback:empty {
+  display: none;
+}
+#stage.label-right #label {
+  right: 3.5%;
+  left: auto;
+}
+#stage.label-right #feedback {
+  right: auto;
+  left: 3.5%;
+}
+#travel-panel #snap {
+  transition: transform 0.15s;
+}
+.sliders {
+  display: flex;
+  gap: 27px;
+  margin-top: 12px;
+  padding: 0 3px;
+}
+.sliders label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+.sliders input,
+#scrub {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  accent-color: var(--brand);
+  margin: 0;
+  min-height: 32px;
+}
+.controls {
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  padding: clamp(18px, 1.75vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.scoreline,
+.game-note {
+  font-weight: 700;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#level {
+  flex: 1;
+}
+#points {
+  color: var(--muted);
+  border-right: 1px solid var(--border);
+  padding-right: 12px;
+}
+#clock {
+  min-width: 28px;
+  text-align: right;
+}
+.bar {
+  height: 5px;
+  overflow: hidden;
+  background: var(--border);
+  border-radius: 5px;
+}
+#time-left {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--brand);
+  transform-origin: left;
+  border-radius: 5px;
+}
+.guidance {
+  margin: auto 0;
+}
+#cue {
+  margin-bottom: 9px;
+  font-size: clamp(27px, 2.35vw, 39px);
+  color: var(--accent);
+}
+.success #cue,
+#moving.ok,
+#fixed.ok,
+.gates .pass {
+  color: var(--green);
+}
+#hint {
+  min-height: 47px;
+}
+.gates {
+  flex-direction: column;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  align-items: flex-start;
+  font-size: 14px;
+  font-weight: 700;
+}
+.gates li:before {
+  content: "";
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1px solid #939695;
+  border-radius: 50%;
+}
+.gates li.pass:before {
+  content: "✓";
+  background: var(--green);
+  color: var(--inverse);
+  font: 700 12px sans-serif;
+  border-color: transparent;
+}
+.gates li {
+  gap: 8px;
+}
+#snap {
+  flex: 1;
+}
+.row-actions .btn {
+  min-height: 45px;
+  font-size: 15px;
+}
+#travel-panel.success #snap {
+  background: var(--green);
+  color: var(--inverse);
+}
+.game-note {
+  font-size: 13px;
+  color: var(--muted);
+}
+.game-note label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.game-note input {
+  height: 16px;
+  width: 16px;
+  margin: 0 3px 0 0;
+}
+#playbar {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+#reel-panel {
+  justify-content: center;
+}
+.crops {
+  align-items: stretch;
+  gap: 14px;
+}
+.crops figure {
+  width: 50%;
+  font-weight: 750;
+  font-size: 14px;
+  letter-spacing: -0.02em;
+}
+.crops svg {
+  background: #cbe2e4;
+  border-radius: 9px;
+  margin: 7px 0;
+  width: 100%;
+  aspect-ratio: 342/608;
+}
+.crops span {
+  color: var(--accent);
+  font-size: 13px;
+}
+#mistakes-panel {
+  justify-content: center;
+}
+#mistakes-panel .row-actions {
+  margin-top: auto;
+  flex-wrap: wrap;
+}
+#flags {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 0;
+  max-height: 216px;
+  overflow-y: auto;
+}
+#flags button {
+  justify-content: flex-start;
+  text-align: left;
+  background: var(--card);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+#flags button[aria-current="true"],
+#flags button:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+}
+#flags button:focus-visible {
+  outline-offset: -4px;
+}
+#flags time {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+#transport {
+  margin-top: 14px;
+}
+#transport button {
+  font-size: 14px;
+}
+#stamp {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  width: 40px;
+}
+.scrubber {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+#marks {
+  position: absolute;
+  bottom: -4px;
+  left: 8px;
+  right: 8px;
+  height: 6px;
+}
+#marks span {
+  position: absolute;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--brand);
+}
+#jump .jump-views:not(.compare):not(.reel) canvas,
+#jump .jump-views:not(.compare):not(.reel) figcaption {
+  max-width: 640px;
+}
+#jump .jump-views figure {
+  display: flex;
+  flex-direction: column;
+}
+#jump {
+  padding: 0;
+}
+@media (max-width: 960px) {
+  .console {
+    grid-template-columns: minmax(0, 1.65fr) minmax(244px, 1fr);
+  }
+  .gates {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 7px;
+    font-size: 12px;
+  }
+  .gates li {
+    gap: 4px;
+  }
+  .controls {
+    padding: 15px;
+    gap: 13px;
+  }
+  .modes a {
+    padding: 12px 14px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .sliders {
+    gap: 14px;
+  }
+  .sliders label {
+    gap: 4px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  #sim p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 810px) {
+  .console {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  #sim,
+  .jump-card {
+    padding: 17px;
+  }
+  #stage {
+    border-radius: 12px;
+  }
+  .modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #sim {
+    position: relative;
+  }
+  #round-title {
+    font-size: 21px;
+  }
+  .workhead {
+    display: block;
+    margin-bottom: 12px;
+  }
+  .workhead .arrows {
+    position: absolute;
+    top: 10px;
+    right: 13px;
+  }
+  #playground .workhead h3 {
+    margin-top: 37px;
+  }
+  #reset,
+  #sound {
+    height: 32px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  #reset {
+    width: 32px;
+    padding: 0;
+  }
+  #reset .icon,
+  #sound .icon {
+    width: 16px;
+  }
+  #stage #label,
+  #feedback {
+    padding: 4px 9px;
+    font-size: 11px;
+  }
+  .sliders {
+    margin-top: 7px;
+  }
+  .sliders label {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .controls {
+    gap: 10px;
+  }
+  #hint {
+    min-height: auto;
+  }
+  #cue {
+    margin: 0 0 3px;
+    font-size: 24px;
+  }
+  .gates {
+    gap: 12px;
+  }
+  .crops {
+    max-width: 298px;
+    align-self: center;
+  }
+  #flags {
+    max-height: 152px;
+  }
+  #reel-panel {
+    align-items: center;
+  }
+  #playbar {
+    margin: 0;
+    font-size: 13px;
+  }
+  #playbar .btn {
+    min-height: 37px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 500px) {
+  #sim,
+  .jump-card {
+    margin-inline: -7px;
+    padding: 13px;
+    border-radius: 17px;
+  }
+  .modes {
+    margin-inline: -7px;
+    margin-bottom: 14px;
+  }
+  .modes a {
+    padding: 11px 5px;
+    font-size: 13px;
+  }
+  .modes a .icon {
+    width: 16px;
+    height: 16px;
+  }
+  #playground .section-head {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .note .icon {
+    width: 15px;
+  }
+  #sim p {
+    font-size: 13px;
+  }
+  #label,
+  #feedback {
+    font-size: 10px;
+  }
+  .gates {
+    gap: 9px;
+    font-size: 11px;
+  }
+  .gates li:before {
+    width: 14px;
+    height: 14px;
+  }
+  #sim:has(#reel-panel:not([hidden])) #round-title {
+    margin-top: 3px;
+    padding-right: 37px;
+    font-size: 18px;
+  }
+  .crops {
+    gap: 16px;
+    max-width: 240px;
+  }
+  .crops figcaption {
+    font-size: 13px;
+  }
+  .crops svg {
+    margin-block: 4px;
+  }
+}
+@media (max-width: 359px) {
+  .modes a .icon {
+    display: none;
+  }
+  .gates {
+    gap: 6px;
+  }
+  .sliders {
+    gap: 7px;
+  }
+  .sliders label {
+    gap: 4px;
+    font-size: 12px;
+  }
+}
