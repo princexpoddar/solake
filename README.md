@@ -46,22 +46,21 @@ Solake checks the **widest move** while there’s still time to change the shot.
 <details open>
 <summary><strong>See the Android screens</strong></summary>
 
-![Solake profile picker, rehearsal, recording and review](docs/screenshots/banner.png)
+![Solake warning that an arm is leaving the frame, the same shot fixed, recording, and the take review](docs/screenshots/app-screens.jpg)
 
-The Compose screenshot tests use a simulated camera preview and sample review data.
+From left: a framing warning, the shot once it’s fixed, recording, and the take review. Recorded on an Android emulator with stock photos as the camera input.
 
 </details>
 
-### What changes with the shot?
+### What changes with the mode?
 
-| Profile | What Solake checks |
+| Mode | What Solake checks |
 |---|---|
-| Dance | Full body and feet through the move. The competition preset checks a continuous landscape take. |
-| Sign | Face, hands and upper body, with extra room for signing and visual cues. |
-| Talk | Face, shoulders and microphone levels. Paste a script into the teleprompter. |
-| Travel | Keep a landmark visible. Tap Mark landmark and mark its opposite corners in the preview. |
-| Cooking | Keep working hands in view above the counter. |
-| Product | Tap a tabletop or handheld item to track its position, focus and judge sharpness. Compare burst photos by detail and exposure. |
+| Scene | The place itself, with no coaching for a person. |
+| Full body | Head to feet through the move. The competition preset checks a continuous landscape take. For photos, mark a landmark to keep it visible beside you. |
+| Portrait | Face, shoulders and microphone levels. Paste a script into the teleprompter. |
+| Sign | Face, hands and upper body, with extra room for signing, and visual cues instead of speech. |
+| Tabletop | Working hands above the counter for video. For photos, mark an item to track its position and focus, then compare a burst by detail and exposure. |
 
 Selecting capture controls saves your choices. Tap the shutter to record or arm the selected trigger.
 
