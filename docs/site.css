@@ -960,6 +960,11 @@ footer span,
     left: 74.45%;
   }
 }
+@media (min-width: 721px) and (max-width: 1180px) {
+  .herotext .actions {
+    max-width: 49vw;
+  }
+}
 @media (max-width: 1100px) {
   :root {
     --mx: 91vw;
